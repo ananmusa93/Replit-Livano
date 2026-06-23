@@ -1,18 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, X, Bed } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import type { MattressGroup, SelectionValue } from '@/lib/configurator/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { formatPrice, pick } from '@/lib/utils';
-import { GroupHeading } from './group-heading';
 
 export function GroupMattress({
   group,
   value,
   onChange,
   locale,
-  step,
   widthId,
   bedSizeLabel,
 }: {
@@ -20,49 +18,73 @@ export function GroupMattress({
   value: SelectionValue;
   onChange: (v: SelectionValue) => void;
   locale: Locale;
-  step: number;
-  widthId?: string; // selected bed-size width
+  widthId?: string;
   bedSizeLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const selId = value.kind === 'addon-mattress' ? value.typeId : undefined;
   const selected = group.types.find((t) => t.id === selId);
+  const on = !!selId;
 
-  // Only mattresses compatible with the chosen bed size.
+  // Cheapest compatible price for the "+from" hint.
   const compatible = widthId ? group.types.filter((t) => t.widthIds.includes(widthId)) : group.types;
+  const fromPrice = compatible.length ? Math.min(...compatible.map((t) => t.price)) : 0;
 
   useEffect(() => {
     if (open) document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = ''; };
   }, [open]);
 
+  const handleYes = () => {
+    if (selId) return;
+    setOpen(true);
+  };
+
   return (
     <div>
-      <GroupHeading step={step} title={pick(group.title, locale)} complete={!!selId} />
-
-      {selected ? (
-        <div className="flex items-center gap-3 rounded-xl border border-clay bg-clay/5 p-3">
-          <img src={selected.image} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
-          <div className="flex-1">
-            <p className="text-sm font-semibold text-ink">{pick(selected.name, locale)}</p>
-            <p className="text-sm text-clay">+{formatPrice(selected.price, locale)}</p>
-          </div>
-          <div className="flex gap-2">
-            <button onClick={() => setOpen(true)} className="text-xs text-ink-muted underline hover:text-ink">
-              {locale === 'he' ? 'שנה' : 'Change'}
+      <div className="flex items-center gap-3">
+        <img
+          src={selected?.image ?? group.types[0]?.image}
+          alt=""
+          className="h-14 w-14 shrink-0 rounded-lg object-cover"
+          loading="lazy"
+        />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-ink">
+            {selected ? pick(selected.name, locale) : pick(group.title, locale)}
+          </p>
+          <p className="text-xs text-ink-muted">
+            {selected
+              ? `${selected.description ? pick(selected.description, locale) : ''}`
+              : locale === 'he' ? 'בחר מזרן תואם למידה' : 'Choose a size-matched mattress'}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <span className="text-xs font-semibold text-clay">
+            {selected ? `+${formatPrice(selected.price, locale)}` : `+${formatPrice(fromPrice, locale)}`}
+          </span>
+          <div className="flex gap-1 rounded-full bg-sand-100 p-0.5">
+            <button
+              type="button"
+              onClick={handleYes}
+              className={`rounded-full px-3.5 py-1 text-xs font-medium transition-colors ${on ? 'bg-emerald-500 text-white' : 'text-ink-muted hover:text-ink'}`}
+            >
+              {locale === 'he' ? 'כן' : 'Yes'}
             </button>
-            <button onClick={() => onChange({ kind: 'addon-mattress' })} className="text-xs text-clay underline">
-              {locale === 'he' ? 'הסר' : 'Remove'}
+            <button
+              type="button"
+              onClick={() => onChange({ kind: 'addon-mattress' })}
+              className={`rounded-full px-3.5 py-1 text-xs font-medium transition-colors ${!on ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink'}`}
+            >
+              {locale === 'he' ? 'לא' : 'No'}
             </button>
           </div>
         </div>
-      ) : (
-        <button
-          onClick={() => setOpen(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-sand-300 py-3 text-sm font-medium text-ink hover:border-clay hover:text-clay transition-colors"
-        >
-          <Bed size={16} />
-          {locale === 'he' ? 'בחר מזרן' : 'Choose a mattress'}
+      </div>
+
+      {selected && (
+        <button onClick={() => setOpen(true)} className="mt-2 w-full rounded-xl border border-sand-300 py-2 text-xs font-medium text-ink hover:border-clay hover:text-clay transition-colors">
+          {locale === 'he' ? 'החלף מזרן' : 'Change mattress'}
         </button>
       )}
 
@@ -74,9 +96,7 @@ export function GroupMattress({
               <div>
                 <h3 className="font-bold text-ink">{locale === 'he' ? 'בחירת מזרן' : 'Choose a mattress'}</h3>
                 {bedSizeLabel && (
-                  <p className="text-xs text-ink-muted">
-                    {locale === 'he' ? 'מתאים למידה' : 'Matched to'}: {bedSizeLabel}
-                  </p>
+                  <p className="text-xs text-ink-muted">{locale === 'he' ? 'מתאים למידה' : 'Matched to'}: {bedSizeLabel}</p>
                 )}
               </div>
               <button onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-sand-100">
@@ -96,9 +116,7 @@ export function GroupMattress({
                   <button
                     key={t.id}
                     onClick={() => { onChange({ kind: 'addon-mattress', typeId: t.id }); setOpen(false); }}
-                    className={`flex w-full items-center gap-3 rounded-xl border p-3 text-start transition-colors ${
-                      active ? 'border-clay bg-clay/5' : 'border-sand-200 hover:border-clay'
-                    }`}
+                    className={`flex w-full items-center gap-3 rounded-xl border p-3 text-start transition-colors ${active ? 'border-clay bg-clay/5' : 'border-sand-200 hover:border-clay'}`}
                   >
                     <img src={t.image} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />
                     <div className="flex-1">

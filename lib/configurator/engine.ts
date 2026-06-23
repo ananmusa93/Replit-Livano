@@ -70,6 +70,15 @@ function groupDelta(group: OptionGroup, sel: SelectionValue): number {
   }
 }
 
+export function isGroupComplete(group: OptionGroup, sel: SelectionValue): boolean {
+  return isComplete(group, sel);
+}
+
+/** Localized "selected value" string for a group (for the green confirmation bar). */
+export function groupSummaryText(group: OptionGroup, sel: SelectionValue, locale: Locale): string | null {
+  return groupSummaryValue(group, sel, locale);
+}
+
 function isComplete(group: OptionGroup, sel: SelectionValue): boolean {
   switch (group.kind) {
     case 'bed-size': return sel.kind === 'bed-size' && !!sel.widthId && !!sel.lengthId;

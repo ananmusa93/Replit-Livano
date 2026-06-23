@@ -72,7 +72,8 @@ const SEFRON_BED: ProductDetail = {
     {
       id: 'storage',
       kind: 'addon-toggle',
-      title: { he: 'הוספת אחסון', en: 'Add storage' },
+      title: { he: 'תא אחסון מתרומם', en: 'Lift-up storage box' },
+      description: { he: 'אחסון מרווח מתחת למיטה — מושלם לתוספת מקום.', en: 'Spacious under-bed storage, perfect for extra space.' },
       price: 500,
       previewImage: u('1594224457860-23f57dc1b6a3', 700),
     },
@@ -145,6 +146,7 @@ const SNUG_SOFA: ProductDetail = {
       id: 'storage',
       kind: 'addon-toggle',
       title: { he: 'אחסון תחת המושב', en: 'Under-seat storage' },
+      description: { he: 'תא אחסון נסתר תחת מושבי הספה.', en: 'Hidden storage under the sofa seats.' },
       price: 700,
       previewImage: u('1594224457860-23f57dc1b6a3', 700),
     },

@@ -62,6 +62,7 @@ export interface FabricGroup extends BaseGroup {
 export interface ToggleAddonGroup extends BaseGroup {
   kind: 'addon-toggle';
   price: number;
+  description?: LocalizedText;
   previewImage?: string;
 }
 

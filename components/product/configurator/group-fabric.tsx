@@ -5,7 +5,6 @@ import { Check, BookOpen } from 'lucide-react';
 import type { FabricGroup, SelectionValue } from '@/lib/configurator/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { pick } from '@/lib/utils';
-import { GroupHeading } from './group-heading';
 import { FabricCatalogModal } from './fabric-catalog-modal';
 
 export function GroupFabric({
@@ -13,13 +12,11 @@ export function GroupFabric({
   value,
   onChange,
   locale,
-  step,
 }: {
   group: FabricGroup;
   value: SelectionValue;
   onChange: (v: SelectionValue) => void;
   locale: Locale;
-  step: number;
 }) {
   const sel = value.kind === 'fabric' ? value : { kind: 'fabric' as const };
   const [modalOpen, setModalOpen] = useState(false);
@@ -27,8 +24,6 @@ export function GroupFabric({
   // Active catalog: chosen one, or first as default for the swatch preview.
   const activeCatalog = group.catalogs.find((c) => c.id === sel.catalogId) ?? group.catalogs[0];
   const popular = activeCatalog?.colors.filter((c) => c.popular) ?? [];
-  const complete = !!sel.catalogId && !!sel.colorId;
-  const selectedColor = activeCatalog?.colors.find((c) => c.id === sel.colorId);
 
   const selectCatalog = (catalogId: string) => {
     // switching catalog resets the color
@@ -37,8 +32,9 @@ export function GroupFabric({
 
   return (
     <div>
-      <GroupHeading step={step} title={pick(group.title, locale)} required={group.required} complete={complete} />
-
+      <p className="mb-2 text-xs font-medium text-ink-muted">
+        {locale === 'he' ? 'בחר קטלוג בדים' : 'Choose a fabric catalog'}
+      </p>
       {/* Catalog chips */}
       <div className="mb-3 flex flex-wrap gap-2">
         {group.catalogs.map((c) => (
@@ -59,8 +55,12 @@ export function GroupFabric({
 
       {activeCatalog && (
         <>
-          {/* Popular color swatches */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <p className="mb-2.5 text-xs font-medium text-ink-muted">
+            {locale === 'he' ? `צבעים פופולריים ב${pick(activeCatalog.name, locale)}` : `Popular colors in ${pick(activeCatalog.name, locale)}`}
+          </p>
+
+          {/* Popular color swatches with names */}
+          <div className="grid grid-cols-4 gap-3 sm:grid-cols-6">
             {popular.map((color) => {
               const oos = color.status === 'out_of_stock';
               const active = color.id === sel.colorId && activeCatalog.id === sel.catalogId;
@@ -69,39 +69,36 @@ export function GroupFabric({
                   key={color.id}
                   type="button"
                   disabled={oos}
-                  title={`${pick(color.name, locale)} · ${color.code}${oos ? ` (${locale === 'he' ? 'אזל' : 'Out of stock'})` : ''}`}
                   onClick={() => onChange({ kind: 'fabric', catalogId: activeCatalog.id, colorId: color.id })}
-                  className={`relative grid h-9 w-9 place-items-center rounded-full border-2 transition-all ${
-                    active ? 'border-clay ring-2 ring-clay/30' : 'border-sand-300'
-                  } ${oos ? 'cursor-not-allowed opacity-40' : 'hover:scale-105'}`}
-                  style={{ backgroundColor: color.hex }}
+                  className="flex flex-col items-center gap-1 text-center"
                 >
-                  {active && <Check size={15} className="text-white drop-shadow" />}
-                  {oos && <span className="absolute h-px w-9 rotate-45 bg-ink/50" />}
+                  <span
+                    className={`relative grid h-11 w-11 place-items-center rounded-full border-2 transition-all ${
+                      active ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-sand-300'
+                    } ${oos ? 'cursor-not-allowed opacity-40' : 'hover:scale-105'}`}
+                    style={{ backgroundColor: color.hex }}
+                  >
+                    {active && <Check size={16} className="text-white drop-shadow" />}
+                    {oos && <span className="absolute h-px w-11 rotate-45 bg-ink/50" />}
+                  </span>
+                  <span className={`text-[11px] leading-tight ${active ? 'font-semibold text-ink' : 'text-ink'}`}>
+                    {pick(color.name, locale)}
+                  </span>
+                  {oos && <span className="text-[9px] text-clay">{locale === 'he' ? 'אזל' : 'Out'}</span>}
                 </button>
               );
             })}
-
-            {/* View full catalog */}
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-full border border-sand-300 px-3 py-1.5 text-xs font-medium text-ink hover:border-clay hover:text-clay transition-colors"
-            >
-              <BookOpen size={13} />
-              {locale === 'he' ? 'צפה בקטלוג המלא' : 'View full catalog'}
-            </button>
           </div>
 
-          {/* Selected readout */}
-          {selectedColor && (
-            <p className="mt-2 text-xs text-ink-muted">
-              {locale === 'he' ? 'נבחר' : 'Selected'}:{' '}
-              <span className="font-medium text-ink">
-                {pick(activeCatalog.name, locale)} · {pick(selectedColor.name, locale)} ({selectedColor.code})
-              </span>
-            </p>
-          )}
+          {/* View full catalog — full width like the mockup */}
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-sand-300 py-2.5 text-sm font-medium text-ink hover:border-clay hover:text-clay transition-colors"
+          >
+            <BookOpen size={15} />
+            {locale === 'he' ? 'צפה בקטלוג המלא' : 'View full catalog'}
+          </button>
         </>
       )}
 

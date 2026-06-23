@@ -4,26 +4,22 @@ import { Check } from 'lucide-react';
 import type { FrameColorGroup, SelectionValue } from '@/lib/configurator/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { formatPrice, pick } from '@/lib/utils';
-import { GroupHeading } from './group-heading';
 
 export function GroupFrameColor({
   group,
   value,
   onChange,
   locale,
-  step,
 }: {
   group: FrameColorGroup;
   value: SelectionValue;
   onChange: (v: SelectionValue) => void;
   locale: Locale;
-  step: number;
 }) {
   const selId = value.kind === 'frame-color' ? value.swatchId : undefined;
 
   return (
     <div>
-      <GroupHeading step={step} title={pick(group.title, locale)} required={group.required} complete={!!selId} />
       <div className="flex flex-wrap gap-3">
         {group.swatches.map((s) => {
           const active = s.id === selId;

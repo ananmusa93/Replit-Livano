@@ -4,7 +4,6 @@ import { Minus, Plus } from 'lucide-react';
 import type { SofaPiecesGroup, SelectionValue } from '@/lib/configurator/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { formatPrice, pick } from '@/lib/utils';
-import { GroupHeading } from './group-heading';
 
 type PiecesState = Extract<SelectionValue, { kind: 'sofa-pieces' }>['pieces'];
 
@@ -13,16 +12,13 @@ export function GroupSofaPieces({
   value,
   onChange,
   locale,
-  step,
 }: {
   group: SofaPiecesGroup;
   value: SelectionValue;
   onChange: (v: SelectionValue) => void;
   locale: Locale;
-  step: number;
 }) {
   const pieces: PiecesState = value.kind === 'sofa-pieces' ? value.pieces : {};
-  const anySelected = Object.values(pieces).some((p) => p.qty > 0);
 
   const update = (next: PiecesState) => onChange({ kind: 'sofa-pieces', pieces: next });
 
@@ -88,7 +84,6 @@ export function GroupSofaPieces({
 
   return (
     <div>
-      <GroupHeading step={step} title={pick(group.title, locale)} required={group.required} complete={anySelected} />
       <div className="space-y-3">
         {group.pieces.map((piece) => {
           const entry = pieces[piece.id];
