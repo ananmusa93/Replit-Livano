@@ -35,17 +35,17 @@ export function GroupFabric({
       <p className="mb-2 text-xs font-medium text-ink-muted">
         {locale === 'he' ? 'בחר קטלוג בדים' : 'Choose a fabric catalog'}
       </p>
-      {/* Catalog chips */}
-      <div className="mb-3 flex flex-wrap gap-2">
+      {/* Catalog chips — rectangular 2-col grid matching live site */}
+      <div className="mb-3 grid grid-cols-2 gap-2">
         {group.catalogs.map((c) => (
           <button
             key={c.id}
             type="button"
             onClick={() => selectCatalog(c.id)}
-            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+            className={`rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
               c.id === sel.catalogId
                 ? 'border-clay bg-clay text-white'
-                : 'border-sand-300 text-ink hover:border-clay'
+                : 'border-sand-300 text-ink hover:border-clay hover:text-clay'
             }`}
           >
             {pick(c.name, locale)}
