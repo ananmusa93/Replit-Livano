@@ -8,8 +8,8 @@ This is the **testing project** to validate the architecture before production.
 ## Stack
 - **Next.js** (App Router) + **TypeScript**
 - **Tailwind CSS**
-- **Supabase** (PostgreSQL + Storage) — Frankfurt (`eu-central-1`)
-- **Vercel** (hosting) — function region Frankfurt (`fra1`)
+- **Supabase** (PostgreSQL + Storage) — Ireland (`eu-west-1`)
+- **Vercel** (hosting) — edge network (auto-region)
 
 ## Status
 Project setup phase. Application scaffolding has not been added yet.

@@ -30,12 +30,12 @@ Net effect: any future move (provider→provider, EU→Israel, multi→single) i
 Browser (HE/EN, RTL)
    │
    ▼
-Next.js App Router (Vercel, region fra1)        ── Server Components fetch data server-side
+Next.js App Router (Vercel, region iad1/auto)   ── Server Components fetch data server-side
    │   - [locale] routing (next-intl)
    │   - Server Components + selective Client Components
    │   - Metadata API · sitemap · robots · JSON-LD
    ▼
-lib/server/* (data-access seam)  ──►  Supabase (PostgreSQL + Storage, Frankfurt)
+lib/server/* (data-access seam)  ──►  Supabase (PostgreSQL + Storage, Ireland eu-west-1)
    │                                   - RLS public-read on published content
    └─ falls back to lib/data/seed.ts when Supabase env is absent (testing)
 ```

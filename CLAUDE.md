@@ -34,8 +34,8 @@ features yet (no cart/checkout/orders/payments/WhatsApp/AI — see §8).
 | Framework | **Next.js 14 (App Router)** + **TypeScript** |
 | Styling | **Tailwind CSS** (design tokens in `tailwind.config.ts`) |
 | i18n | **next-intl** — Hebrew (default, RTL) + English (LTR) |
-| Backend / DB | **Supabase** (PostgreSQL + Storage), region **Frankfurt `eu-central-1`** |
-| Hosting | **Vercel** (function region **`fra1`**), **Cloudflare** edge later for IL speed |
+| Backend / DB | **Supabase** (PostgreSQL + Storage), region **Ireland `eu-west-1`** |
+| Hosting | **Vercel** (auto-region edge), **Cloudflare** edge later for IL speed |
 | Fonts | **Frank Ruhl Libre** (headings, HE+LAT serif) + **Heebo** (body/UI, HE+LAT sans) |
 | Images | `next/image` + Supabase Storage (signed URLs); Unsplash placeholders during testing |
 
