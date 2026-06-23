@@ -78,11 +78,11 @@ export function ProductPurchasePanel({ product, locale }: Props) {
     .filter(Boolean)
     .map((g) => pick(g!.title, locale));
 
-  const renderGroup = (group: OptionGroup) => {
+  const renderGroup = (group: OptionGroup, step?: number) => {
     const value = selections[group.id];
     switch (group.kind) {
       case 'bed-size':
-        return <GroupBedSize group={group} value={value} onChange={(v) => setSel(group.id, v)} locale={locale} />;
+        return <GroupBedSize group={group} value={value} onChange={(v) => setSel(group.id, v)} locale={locale} step={step} />;
       case 'fabric':
         return <GroupFabric group={group} value={value} onChange={(v) => setSel(group.id, v)} locale={locale} />;
       case 'sofa-pieces':
@@ -165,12 +165,14 @@ export function ProductPurchasePanel({ product, locale }: Props) {
         </div>
       </div>
 
-      {/* ── Configuration sections — flat style (no cards, no step numbers) ── */}
-      <div className="divide-y divide-sand-100 border-t border-sand-100">
-        {blocks.map((block) => {
+      {/* ── Configuration sections ── */}
+      <div className="space-y-4 border-t border-sand-100 pt-4">
+        {blocks.map((block, i) => {
+          const stepNum = i + 1;
+
           if (block.type === 'addons') {
             return (
-              <div key="addons" className="py-4">
+              <div key="addons" className="pt-2">
                 <p className="mb-3 text-end text-sm font-bold text-ink">
                   {locale === 'he' ? 'תוספות' : 'Add-ons'}
                 </p>
@@ -188,8 +190,13 @@ export function ProductPurchasePanel({ product, locale }: Props) {
           const g = block.group;
           const isNotes = g.kind === 'notes';
 
+          // bed-size owns its own card + numbered title — no parent wrapper needed
+          if (g.kind === 'bed-size') {
+            return <div key={g.id}>{renderGroup(g, stepNum)}</div>;
+          }
+
           return (
-            <div key={g.id} className="py-4">
+            <div key={g.id} className="pt-2">
               <p className="mb-3 text-end text-sm font-bold text-ink">
                 {pick(g.title, locale)}
                 {!isNotes && g.required && <span className="text-clay"> *</span>}

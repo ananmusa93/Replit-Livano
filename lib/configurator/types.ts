@@ -45,11 +45,20 @@ interface BaseGroup {
   required?: boolean;
 }
 
+/** CMS-supplied name for a specific width × length combination (e.g. 180 × 200 = King). */
+export interface SizeLabelEntry {
+  widthCm: number;
+  lengthCm: number;
+  label: LocalizedText;
+}
+
 /** Bed size: width (drives price) + length dropdowns → combined display. */
 export interface BedSizeGroup extends BaseGroup {
   kind: 'bed-size';
   widths: { id: string; label: LocalizedText; cm: number; priceDelta: number }[];
   lengths: { id: string; label: LocalizedText; cm: number }[];
+  /** Optional CMS-supplied name map (widthCm × lengthCm → label, e.g. "King"). */
+  sizeLabels?: SizeLabelEntry[];
 }
 
 /** Catalog-based fabric + color picker. `catalogs` is already product-filtered. */

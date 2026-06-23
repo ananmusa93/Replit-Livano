@@ -59,6 +59,18 @@ const SEFRON_BED: ProductDetail = {
         { id: 'l190', label: { he: '190 ס״מ', en: '190 cm' }, cm: 190 },
         { id: 'l200', label: { he: '200 ס״מ', en: '200 cm' }, cm: 200 },
       ],
+      sizeLabels: [
+        { widthCm: 120, lengthCm: 190, label: { he: 'יחיד', en: 'Single' } },
+        { widthCm: 120, lengthCm: 200, label: { he: 'יחיד', en: 'Single' } },
+        { widthCm: 140, lengthCm: 190, label: { he: 'זוגי', en: 'Double' } },
+        { widthCm: 140, lengthCm: 200, label: { he: 'זוגי', en: 'Double' } },
+        { widthCm: 160, lengthCm: 190, label: { he: 'קווין', en: 'Queen' } },
+        { widthCm: 160, lengthCm: 200, label: { he: 'קווין', en: 'Queen' } },
+        { widthCm: 180, lengthCm: 190, label: { he: 'קינג', en: 'King' } },
+        { widthCm: 180, lengthCm: 200, label: { he: 'קינג', en: 'King' } },
+        { widthCm: 200, lengthCm: 190, label: { he: 'קליפורניה קינג', en: 'California King' } },
+        { widthCm: 200, lengthCm: 200, label: { he: 'קליפורניה קינג', en: 'California King' } },
+      ],
     },
     {
       id: 'fabric',
