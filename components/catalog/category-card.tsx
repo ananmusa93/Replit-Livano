@@ -18,7 +18,7 @@ export function CategoryCard({
 
   return (
     <Link
-      href={`/category/${category.slug}`}
+      href={`/shop/${category.slug}`}
       className="group flex flex-col items-center gap-3 text-center"
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-full border border-sand-300 bg-sand-100 shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
