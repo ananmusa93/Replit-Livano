@@ -46,3 +46,7 @@ Thumbs.db
 # Reference screenshots of the current site
 Screenshot*.png
 /reference/
+# Reference scope docs (content captured in CLAUDE.md)
+pahse1.md
+/Reference Images/
+*.docx

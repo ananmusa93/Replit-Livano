@@ -1,0 +1,171 @@
+import { getSupabaseServer } from '@/lib/supabase/server';
+import * as seed from '@/lib/data/seed';
+import type {
+  Announcement,
+  BlogPost,
+  Category,
+  Collection,
+  HeroSlide,
+  InstagramPost,
+  Product,
+  ShopByLook,
+  Testimonial,
+  UgcPreview,
+} from '@/lib/supabase/types';
+
+/**
+ * Single data-access seam for the homepage.
+ * Reads from Supabase when configured; otherwise (or on any error) falls back
+ * to in-repo seed data so the site always renders + deploys. (CLAUDE.md §7)
+ */
+
+type Row = Record<string, any>;
+
+async function fromSupabase<T>(
+  table: string,
+  map: (rows: Row[]) => T,
+  fallback: T,
+  build?: (q: any) => any,
+): Promise<T> {
+  const supabase = getSupabaseServer();
+  if (!supabase) return fallback;
+  try {
+    let query = supabase.from(table).select('*');
+    if (build) query = build(query);
+    const { data, error } = await query;
+    if (error || !data || data.length === 0) return fallback;
+    return map(data as Row[]);
+  } catch {
+    return fallback;
+  }
+}
+
+export async function getHeroSlides(): Promise<HeroSlide[]> {
+  return fromSupabase(
+    'hero_slides',
+    (rows) =>
+      rows.map((r) => ({
+        id: r.id,
+        image: r.image_path,
+        headline: r.headline,
+        subhead: r.subhead,
+        ctaPrimary: r.cta_primary,
+        ctaSecondary: r.cta_secondary ?? undefined,
+      })),
+    seed.heroSlides,
+    (q) => q.order('position'),
+  );
+}
+
+export async function getAnnouncements(): Promise<Announcement[]> {
+  return fromSupabase(
+    'announcements',
+    (rows) => rows.map((r) => ({ id: r.id, text: r.text })),
+    seed.announcements,
+    (q) => q.order('position'),
+  );
+}
+
+export async function getCategories(): Promise<Category[]> {
+  return fromSupabase(
+    'categories',
+    (rows) =>
+      rows.map((r) => ({
+        id: r.id,
+        slug: r.slug,
+        name: r.name,
+        image: r.image_path,
+        productCount: r.product_count ?? 0,
+        position: r.position ?? 0,
+      })),
+    seed.categories,
+    (q) => q.eq('is_visible', true).order('position'),
+  );
+}
+
+export async function getBestSellers(): Promise<Product[]> {
+  return fromSupabase(
+    'products',
+    (rows) =>
+      rows.map((r) => ({
+        id: r.id,
+        slug: r.slug,
+        name: r.name,
+        image: r.image_path,
+        basePrice: Number(r.base_price),
+        discountPct: r.discount_pct ?? null,
+        rating: Number(r.rating ?? 0),
+        reviewCount: r.review_count ?? 0,
+        isBestSeller: r.is_best_seller ?? false,
+      })),
+    seed.bestSellers,
+    (q) => q.eq('is_best_seller', true).eq('status', 'published').limit(8),
+  );
+}
+
+export async function getCollections(): Promise<Collection[]> {
+  return fromSupabase(
+    'collections',
+    (rows) =>
+      rows.map((r) => ({ id: r.id, slug: r.slug, title: r.title, image: r.image_path })),
+    seed.collections,
+    (q) => q.order('position'),
+  );
+}
+
+export async function getTestimonials(): Promise<Testimonial[]> {
+  return fromSupabase(
+    'testimonials',
+    (rows) =>
+      rows.map((r) => ({ id: r.id, author: r.author, rating: r.rating, body: r.body })),
+    seed.testimonials,
+    (q) => q.eq('is_visible', true).order('position'),
+  );
+}
+
+export async function getBlogPosts(): Promise<BlogPost[]> {
+  return fromSupabase(
+    'blog_posts',
+    (rows) =>
+      rows.map((r) => ({
+        id: r.id,
+        slug: r.slug,
+        title: r.title,
+        excerpt: r.excerpt,
+        cover: r.cover_path,
+        date: r.published_at,
+      })),
+    seed.blogPosts,
+    (q) => q.eq('status', 'published').order('published_at', { ascending: false }).limit(6),
+  );
+}
+
+export async function getInstagramPosts(): Promise<InstagramPost[]> {
+  return fromSupabase(
+    'instagram_posts',
+    (rows) => rows.map((r) => ({ id: r.id, image: r.image_path, href: r.href })),
+    seed.instagramPosts,
+    (q) => q.order('position').limit(9),
+  );
+}
+
+export async function getShopByLook(): Promise<ShopByLook[]> {
+  // Seed-driven in Phase 1 (hotspot editor ships with the admin phase).
+  return seed.shopByLook;
+}
+
+export async function getUgcPreviews(): Promise<UgcPreview[]> {
+  return fromSupabase(
+    'ugc_posts',
+    (rows) =>
+      rows.map((r) => ({ id: r.id, image: r.image_path, author: r.author, rating: r.rating })),
+    seed.ugcPreviews,
+    (q) => q.eq('is_visible', true).order('position').limit(6),
+  );
+}
+
+/** Lookup products by id (used by Shop-by-Look hotspots). */
+export async function getProductsByIds(ids: string[]): Promise<Product[]> {
+  const all = await getBestSellers();
+  return ids.map((id) => all.find((p) => p.id === id)).filter(Boolean) as Product[];
+}

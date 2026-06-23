@@ -1,0 +1,30 @@
+'use client';
+
+import { useLocale } from 'next-intl';
+import { usePathname, Link } from '@/lib/i18n/navigation';
+import { cn } from '@/lib/utils';
+
+export function LanguageSwitcher({ className }: { className?: string }) {
+  const locale = useLocale();
+  const pathname = usePathname();
+
+  return (
+    <div className={cn('flex items-center gap-1 text-sm', className)}>
+      <Link
+        href={pathname}
+        locale="he"
+        className={cn('px-1 transition-colors hover:text-clay', locale === 'he' ? 'font-semibold text-clay' : 'text-ink-muted')}
+      >
+        עב
+      </Link>
+      <span className="text-sand-400">|</span>
+      <Link
+        href={pathname}
+        locale="en"
+        className={cn('px-1 transition-colors hover:text-clay', locale === 'en' ? 'font-semibold text-clay' : 'text-ink-muted')}
+      >
+        EN
+      </Link>
+    </div>
+  );
+}

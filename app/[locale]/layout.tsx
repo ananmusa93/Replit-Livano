@@ -1,0 +1,75 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { NextIntlClientProvider } from 'next-intl';
+import { getMessages, setRequestLocale } from 'next-intl/server';
+import { Heebo, Frank_Ruhl_Libre } from 'next/font/google';
+import { routing, localeDir, type Locale } from '@/lib/i18n/routing';
+import { Header } from '@/components/layout/header';
+import { Footer } from '@/components/layout/footer';
+import { WhatsAppFab } from '@/components/layout/whatsapp-fab';
+import './globals.css';
+
+const heebo = Heebo({
+  subsets: ['latin', 'hebrew'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-heebo',
+  display: 'swap',
+});
+
+const frank = Frank_Ruhl_Libre({
+  subsets: ['latin', 'hebrew'],
+  weight: ['500', '600', '700'],
+  variable: '--font-frank',
+  display: 'swap',
+});
+
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+export function generateMetadata({ params: { locale } }: { params: { locale: string } }): Metadata {
+  const isHe = locale === 'he';
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+    title: {
+      default: isHe ? 'LIVANO HOME — ריהוט יוקרתי בהתאמה אישית' : 'LIVANO HOME — Custom Luxury Furniture',
+      template: '%s | LIVANO HOME',
+    },
+    description: isHe
+      ? 'ריהוט מודרני ואיכותי בהתאמה אישית לבית שלכם — ספות, מיטות, שולחנות ועוד. עיצוב פרימיום, ייצור בעבודת יד ומשלוח בכל הארץ.'
+      : 'Modern, high-quality custom furniture for your home — sofas, beds, tables and more. Premium design, handcrafted, delivered across Israel.',
+    openGraph: {
+      type: 'website',
+      siteName: 'LIVANO HOME',
+      locale: isHe ? 'he_IL' : 'en_US',
+    },
+  };
+}
+
+export default async function LocaleLayout({
+  children,
+  params: { locale },
+}: {
+  children: React.ReactNode;
+  params: { locale: string };
+}) {
+  if (!routing.locales.includes(locale as Locale)) {
+    notFound();
+  }
+  setRequestLocale(locale);
+  const messages = await getMessages();
+  const dir = localeDir[locale as Locale];
+
+  return (
+    <html lang={locale} dir={dir} className={`${heebo.variable} ${frank.variable}`}>
+      <body className="min-h-screen bg-sand font-sans text-ink antialiased">
+        <NextIntlClientProvider messages={messages}>
+          <Header />
+          <main>{children}</main>
+          <Footer />
+          <WhatsAppFab />
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}

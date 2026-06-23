@@ -1,0 +1,66 @@
+{
+  "header": {
+    "search": "Search products...",
+    "account": "Sign in / Register",
+    "wishlist": "Wishlist",
+    "cart": "Cart",
+    "menu": "Menu",
+    "close": "Close"
+  },
+  "home": {
+    "community": {
+      "title": "See us in our customers' homes",
+      "subtitle": "Thousands of happy customers nationwide",
+      "cta": "View community gallery"
+    },
+    "instagram": {
+      "title": "Follow us on Instagram",
+      "cta": "Follow on Instagram"
+    },
+    "categories": {
+      "title": "Shop by category",
+      "products": "products"
+    },
+    "bestSellers": {
+      "title": "Best sellers",
+      "viewAll": "View all"
+    },
+    "shopByLook": {
+      "title": "Shop the look",
+      "viewProduct": "View product"
+    },
+    "collections": {
+      "title": "Shop by room",
+      "cta": "Explore collection"
+    },
+    "brandStory": {
+      "title": "The LIVANO HOME story",
+      "body": "LIVANO HOME brings modern, high-quality furniture, customized for homes across Israel. We combine craftsmanship with careful design to create pieces that fit your lifestyle perfectly.",
+      "value1": "Handcrafted, premium quality",
+      "value2": "Full customization",
+      "value3": "Nationwide delivery & assembly",
+      "cta": "Learn more"
+    },
+    "testimonials": {
+      "title": "What our customers say"
+    },
+    "blog": {
+      "title": "Inspiration & ideas for your home",
+      "subtitle": "Tips, guides and design ideas from the Livano team"
+    }
+  },
+  "product": {
+    "addToCart": "Add to cart",
+    "sale": "Sale",
+    "off": "off"
+  },
+  "footer": {
+    "contactTitle": "Contact us",
+    "socialTitle": "Follow us",
+    "newsletterTitle": "Join our newsletter",
+    "newsletterPlaceholder": "Your email",
+    "subscribe": "Subscribe",
+    "rights": "All rights reserved",
+    "brandDescription": "LIVANO HOME brings modern, high-quality furniture customized for homes across Israel. We combine craftsmanship with careful design to create pieces that reflect your lifestyle."
+  }
+}
