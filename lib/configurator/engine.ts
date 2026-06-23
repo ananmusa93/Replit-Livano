@@ -1,0 +1,188 @@
+import type { Locale } from '@/lib/i18n/routing';
+import { pick } from '@/lib/utils';
+import type {
+  AddonsGroup,
+  AddonsSelection,
+  ConfiguratorGroup,
+  FabricGroup,
+  FabricSelection,
+  ProductDetail,
+  Selections,
+  SizeGroup,
+  SizeSelection,
+} from './types';
+
+export interface SummaryLine {
+  groupId: string;
+  label: string; // group title (localized)
+  value: string; // chosen value text (localized)
+  priceDelta: number; // per-unit delta this line adds to the list price
+}
+
+export interface ComputedConfig {
+  /** List unit price = product.basePrice + all per-unit option deltas. */
+  listUnit: number;
+  /** Sum of per-unit option deltas (size/fabric/add-ons). */
+  optionsDelta: number;
+  /** listUnit * quantity (pre-discount). */
+  subtotal: number;
+  /** Currency amount discounted (subtotal * discountPct). */
+  discount: number;
+  /** subtotal - discount. */
+  total: number;
+  summary: SummaryLine[];
+  missingRequired: string[]; // group ids still incomplete
+  valid: boolean;
+}
+
+/* ── Default selections from the data (so the page opens "configured") ── */
+export function initSelections(product: ProductDetail): Selections {
+  const sel: Selections = {};
+  for (const g of product.groups) {
+    switch (g.kind) {
+      case 'size': {
+        const w = g.widths.find((x) => x.default)?.cm;
+        const l = g.lengths.find((x) => x.default)?.cm;
+        sel[g.id] = { kind: 'size', widthCm: w, lengthCm: l };
+        break;
+      }
+      case 'fabric': {
+        let catalogId: string | undefined;
+        let colorId: string | undefined;
+        for (const c of g.catalogs) {
+          const def = c.colors.find((col) => col.default);
+          if (def) {
+            catalogId = c.id;
+            colorId = def.id;
+            break;
+          }
+        }
+        sel[g.id] = { kind: 'fabric', catalogId, colorId };
+        break;
+      }
+      case 'addons': {
+        const on: Record<string, boolean> = {};
+        for (const item of g.items) on[item.id] = !!item.defaultOn;
+        sel[g.id] = { kind: 'addons', on };
+        break;
+      }
+      case 'notes':
+        sel[g.id] = { kind: 'notes', text: '' };
+        break;
+    }
+  }
+  return sel;
+}
+
+/* ── Size helpers ──────────────────────────────────────────────────── */
+export function sizeName(group: SizeGroup, widthCm: number, locale: Locale): string {
+  if (!group.nameRules?.length) return '';
+  const rule = group.nameRules.find((r) => widthCm <= r.maxWidthCm) ?? group.nameRules[group.nameRules.length - 1];
+  return rule ? pick(rule.label, locale) : '';
+}
+
+export function sizeLabel(group: SizeGroup, sel: SizeSelection | undefined, locale: Locale): string | null {
+  if (!sel?.widthCm || !sel?.lengthCm) return null;
+  const unit = locale === 'he' ? 'ס״מ' : 'cm';
+  const name = sizeName(group, sel.widthCm, locale);
+  return `${sel.widthCm} × ${sel.lengthCm} ${unit}${name ? ` (${name})` : ''}`;
+}
+
+/* ── Fabric helpers ────────────────────────────────────────────────── */
+export function fabricLabel(group: FabricGroup, sel: FabricSelection | undefined, locale: Locale): string | null {
+  if (!sel?.catalogId || !sel?.colorId) return null;
+  const catalog = group.catalogs.find((c) => c.id === sel.catalogId);
+  const color = catalog?.colors.find((c) => c.id === sel.colorId);
+  if (!catalog || !color) return null;
+  return `${pick(catalog.name, locale)} – ${pick(color.name, locale)} (${pick(color.sub, locale)})`;
+}
+
+/* ── Completion checks ─────────────────────────────────────────────── */
+export function isGroupComplete(group: ConfiguratorGroup, sel: Selections[string] | undefined): boolean {
+  switch (group.kind) {
+    case 'size':
+      return sel?.kind === 'size' && !!sel.widthCm && !!sel.lengthCm;
+    case 'fabric':
+      return sel?.kind === 'fabric' && !!sel.catalogId && !!sel.colorId;
+    default:
+      return true; // add-ons + notes are never "required"
+  }
+}
+
+/* ── Main compute ──────────────────────────────────────────────────── */
+export function computeConfig(
+  product: ProductDetail,
+  selections: Selections,
+  quantity: number,
+  locale: Locale,
+): ComputedConfig {
+  let optionsDelta = 0;
+  const summary: SummaryLine[] = [];
+  const missingRequired: string[] = [];
+
+  for (const g of product.groups) {
+    const sel = selections[g.id];
+
+    if (g.kind === 'size') {
+      const s = sel?.kind === 'size' ? sel : undefined;
+      const width = g.widths.find((w) => w.cm === s?.widthCm);
+      const length = g.lengths.find((l) => l.cm === s?.lengthCm);
+      const delta = (width?.priceDelta ?? 0) + (length?.priceDelta ?? 0);
+      optionsDelta += delta;
+      const label = sizeLabel(g as SizeGroup, s, locale);
+      summary.push({
+        groupId: g.id,
+        label: pick(g.title, locale),
+        value: label ?? (locale === 'he' ? '—' : '—'),
+        priceDelta: delta,
+      });
+      if (g.required && !isGroupComplete(g, sel)) missingRequired.push(g.id);
+    }
+
+    if (g.kind === 'fabric') {
+      const s = sel?.kind === 'fabric' ? sel : undefined;
+      const catalog = (g as FabricGroup).catalogs.find((c) => c.id === s?.catalogId);
+      const color = catalog?.colors.find((c) => c.id === s?.colorId);
+      const delta = color?.priceDelta ?? 0;
+      optionsDelta += delta;
+      const label = fabricLabel(g as FabricGroup, s, locale);
+      summary.push({
+        groupId: g.id,
+        label: pick(g.title, locale),
+        value: label ?? (locale === 'he' ? '—' : '—'),
+        priceDelta: delta,
+      });
+      if (g.required && !isGroupComplete(g, sel)) missingRequired.push(g.id);
+    }
+
+    if (g.kind === 'addons') {
+      const s = sel?.kind === 'addons' ? (sel as AddonsSelection) : undefined;
+      for (const item of (g as AddonsGroup).items) {
+        const on = !!s?.on[item.id];
+        if (on) optionsDelta += item.price;
+        summary.push({
+          groupId: `${g.id}:${item.id}`,
+          label: pick(item.category, locale),
+          value: on ? pick(item.title, locale) : locale === 'he' ? 'לא' : 'No',
+          priceDelta: on ? item.price : 0,
+        });
+      }
+    }
+  }
+
+  const listUnit = product.basePrice + optionsDelta;
+  const subtotal = listUnit * quantity;
+  const discount = product.discountPct ? Math.round(subtotal * (product.discountPct / 100)) : 0;
+  const total = subtotal - discount;
+
+  return {
+    listUnit,
+    optionsDelta,
+    subtotal,
+    discount,
+    total,
+    summary,
+    missingRequired,
+    valid: missingRequired.length === 0,
+  };
+}
