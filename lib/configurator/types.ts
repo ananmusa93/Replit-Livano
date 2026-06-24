@@ -104,6 +104,7 @@ export type ConfiguratorGroup = SizeGroup | FabricGroup | AddonsGroup | NotesGro
 export interface ProductReview {
   id: string;
   name: string;
+  email?: string;
   city?: string;
   rating: number; // 0–5
   text: LocalizedText;
@@ -141,8 +142,7 @@ export interface ProductDetail {
   productionDays?: [number, number]; // production window (min, max) days
   highlights?: LocalizedText[]; // bullet points
   realHomes?: string[]; // "Real customers, real homes" images
-  reviews?: ProductReview[]; // displayed review cards
-  reviewSummary?: ReviewSummary; // score + breakdown
+  reviews?: ProductReview[]; // displayed review cards (score/breakdown derived from these)
   tabs?: ProductTab[]; // content tabs (description, dimensions, …)
 }
 

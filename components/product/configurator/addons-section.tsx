@@ -43,7 +43,11 @@ function AddonRow({
             aria-label={locale === 'he' ? `החלף ${pick(item.category, locale)}` : `Change ${pick(item.category, locale)}`}
             className="overflow-hidden rounded-lg ring-offset-2 transition hover:ring-2 hover:ring-clay/40"
           >
-            <img src={img} alt={pick(item.title, locale)} className="aspect-square w-full object-cover" loading="lazy" />
+            {img ? (
+              <img src={img} alt={pick(item.title, locale)} className="aspect-square w-full object-cover" loading="lazy" />
+            ) : (
+              <div className="aspect-square w-full bg-sand-100" />
+            )}
           </button>
         ) : img ? (
           <img src={img} alt={pick(item.title, locale)} className="aspect-square w-full rounded-lg object-cover" loading="lazy" />

@@ -56,8 +56,9 @@ export function SizeSection({
       <input
         type="number"
         min={1}
+        max={400}
         value={val ?? ''}
-        onChange={(e) => onVal(e.target.value ? Number(e.target.value) : undefined)}
+        onChange={(e) => onVal(e.target.value ? Math.min(400, Math.max(1, Number(e.target.value))) : undefined)}
         placeholder={placeholder}
         className="w-full rounded-xl border border-sand-300 bg-white px-4 py-3 pe-12 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-clay"
       />

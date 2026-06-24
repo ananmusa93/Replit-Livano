@@ -192,11 +192,15 @@ export function FabricCatalogModal({
             {/* Catalog image */}
             <div className="order-first lg:order-last">
               <div className="overflow-hidden rounded-xl border border-sand-200 bg-sand-100 shadow-sm">
-                <img
-                  src={imageUrl(catalog.fullImage)}
-                  alt={`${pick(catalog.name, locale)} catalog`}
-                  className="aspect-[3/4] w-full object-cover"
-                />
+                {catalog.fullImage ? (
+                  <img
+                    src={imageUrl(catalog.fullImage)}
+                    alt={`${pick(catalog.name, locale)} catalog`}
+                    className="aspect-[3/4] w-full object-cover"
+                  />
+                ) : (
+                  <div className="aspect-[3/4] w-full bg-sand-100" />
+                )}
               </div>
               <p className="mt-2 text-center text-xs text-ink-muted">
                 {locale === 'he' ? 'קטלוג מלא — כל הצבעים מוצגים' : 'Full catalog — all colors shown above'}

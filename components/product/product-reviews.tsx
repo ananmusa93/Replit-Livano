@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Star, ChevronDown, Pencil, X } from 'lucide-react';
 import type { ProductReview } from '@/lib/configurator/types';
 import type { Locale } from '@/lib/i18n/routing';
@@ -171,21 +171,27 @@ function ReviewForm({
   onSubmit: (r: ProductReview) => void;
 }) {
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [city, setCity] = useState('');
   const [text, setText] = useState('');
   const [media, setMedia] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const objectUrls = useRef<string[]>([]);
+  const submitted = useRef(false);
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = '';
+      // Revoke blob URLs unless they were handed off to a submitted review.
+      if (!submitted.current) objectUrls.current.forEach((u) => URL.revokeObjectURL(u));
     };
   }, []);
 
   const onFiles = (files: FileList | null) => {
     if (!files) return;
     const urls = Array.from(files).slice(0, 5).map((f) => URL.createObjectURL(f));
+    objectUrls.current.push(...urls);
     setMedia((prev) => [...prev, ...urls].slice(0, 5));
   };
 
@@ -193,9 +199,11 @@ function ReviewForm({
     if (!name.trim()) return setError(locale === 'he' ? 'יש להזין שם' : 'Name is required');
     if (!city.trim()) return setError(locale === 'he' ? 'יש להזין עיר' : 'City is required');
     if (!text.trim()) return setError(locale === 'he' ? 'יש לכתוב ביקורת' : 'Please write your review');
+    submitted.current = true;
     onSubmit({
       id: `u-${name}-${text.length}-${media.length}`,
       name: name.trim(),
+      email: email.trim() || undefined,
       city: city.trim(),
       rating: 5,
       text: { he: text.trim(), en: text.trim() },
@@ -228,6 +236,13 @@ function ReviewForm({
               {locale === 'he' ? 'שם' : 'Name'} <span className="text-red-500">*</span>
             </label>
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={inputClass} />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">
+              {locale === 'he' ? 'אימייל' : 'Email'}{' '}
+              <span className="text-xs font-normal text-ink-muted">({locale === 'he' ? 'אופציונלי' : 'optional'})</span>
+            </label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className={inputClass} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-ink">

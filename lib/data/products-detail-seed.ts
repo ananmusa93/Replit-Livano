@@ -4,7 +4,6 @@ import type {
   ProductDetail,
   ConfiguratorGroup,
   ProductReview,
-  ReviewSummary,
   ProductTab,
 } from '@/lib/configurator/types';
 import type { Product } from '@/lib/supabase/types';
@@ -301,8 +300,6 @@ const BED_REVIEWS: ProductReview[] = [
   },
 ];
 
-const BED_REVIEW_SUMMARY: ReviewSummary = { average: 4.8, total: 9, counts: [7, 2, 0, 0, 0] };
-
 function bedTabs(): ProductTab[] {
   return [
     {
@@ -389,7 +386,6 @@ export const productDetails: Record<string, ProductDetail> = {
     highlights: BED_HIGHLIGHTS,
     realHomes: BED_REAL_HOMES,
     reviews: BED_REVIEWS,
-    reviewSummary: BED_REVIEW_SUMMARY,
     tabs: bedTabs(),
     groups: defaultBedGroups(),
   },
@@ -424,7 +420,6 @@ export function buildDetailFromCatalog(p: Product): ProductDetail {
     highlights: BED_HIGHLIGHTS,
     realHomes: BED_REAL_HOMES,
     reviews: BED_REVIEWS,
-    reviewSummary: BED_REVIEW_SUMMARY,
     tabs: bedTabs(),
     groups: defaultBedGroups(),
   };

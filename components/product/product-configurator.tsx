@@ -116,7 +116,11 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
       : `Hi! I'm interested in the ${pick(product.name, locale)} with this configuration:\n\n`) +
     waLines.join('\n') +
     `\n• ${locale === 'he' ? 'כמות' : 'Quantity'}: ${quantity}` +
-    `\n• ${locale === 'he' ? 'סה״כ' : 'Total'}: ${formatPrice(config.total, locale)}\n\n` +
+    `\n• ${locale === 'he' ? 'סה״כ' : 'Total'}: ${
+      config.priceOnRequest
+        ? locale === 'he' ? 'מחיר לפי בקשה (מידה מותאמת)' : 'Price on request (custom size)'
+        : formatPrice(config.total, locale)
+    }\n\n` +
     (locale === 'he' ? 'אשמח לאישור זמינות והשלבים הבאים. תודה!' : 'Please confirm availability and next steps. Thanks!');
   const waLink = `https://wa.me/${siteConfig.whatsapp}?text=${encodeURIComponent(waText)}`;
 

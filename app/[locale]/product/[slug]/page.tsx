@@ -59,8 +59,12 @@ export default async function ProductPage({ params }: Props) {
   const onSale = !!product.discountPct;
   const sale = salePrice(product.basePrice, product.discountPct);
   const save = product.basePrice - sale;
-  const starsFull = Math.round(product.rating);
+  // Single source of truth: derive aggregate from the reviews list when present.
   const reviewsCount = product.reviews?.length ?? product.reviewCount;
+  const avgRating = product.reviews?.length
+    ? product.reviews.reduce((s, r) => s + r.rating, 0) / product.reviews.length
+    : product.rating;
+  const starsFull = Math.round(avgRating);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -76,8 +80,8 @@ export default async function ProductPage({ params }: Props) {
       availability: 'https://schema.org/InStock',
     },
     aggregateRating:
-      product.reviewCount > 0
-        ? { '@type': 'AggregateRating', ratingValue: product.rating, reviewCount: product.reviewCount }
+      reviewsCount > 0
+        ? { '@type': 'AggregateRating', ratingValue: Math.round(avgRating * 10) / 10, reviewCount: reviewsCount }
         : undefined,
   };
 

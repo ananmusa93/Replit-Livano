@@ -11,7 +11,8 @@ const BUCKET = 'product-images';
 
 export function imageUrl(pathOrUrl: string | null | undefined): string {
   if (!pathOrUrl) return '';
-  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  // Pass through absolute, blob: (client previews) and data: URLs unchanged.
+  if (/^(https?|blob|data):/i.test(pathOrUrl)) return pathOrUrl;
   if (!SUPABASE_URL) return pathOrUrl;
   return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${pathOrUrl.replace(/^\/+/, '')}`;
 }

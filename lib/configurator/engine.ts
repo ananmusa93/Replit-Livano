@@ -33,6 +33,8 @@ export interface ComputedConfig {
   summary: SummaryLine[];
   missingRequired: string[]; // group ids still incomplete
   valid: boolean;
+  /** A custom ("Other") size is selected → the auto total is not authoritative. */
+  priceOnRequest: boolean;
 }
 
 /* ── Default selections from the data (so the page opens "configured") ── */
@@ -115,6 +117,7 @@ export function computeConfig(
   locale: Locale,
 ): ComputedConfig {
   let optionsDelta = 0;
+  let priceOnRequest = false;
   const summary: SummaryLine[] = [];
   const missingRequired: string[] = [];
 
@@ -127,6 +130,8 @@ export function computeConfig(
       const length = g.lengths.find((l) => l.cm === s?.lengthCm);
       const delta = (width?.priceDelta ?? 0) + (length?.priceDelta ?? 0);
       optionsDelta += delta;
+      // Custom ("Other") dimensions can't be auto-priced → quote on request.
+      if (s && ((s.widthOther && s.widthCm) || (s.lengthOther && s.lengthCm))) priceOnRequest = true;
       const label = sizeLabel(g as SizeGroup, s, locale);
       summary.push({
         groupId: g.id,
@@ -189,5 +194,6 @@ export function computeConfig(
     summary,
     missingRequired,
     valid: missingRequired.length === 0,
+    priceOnRequest,
   };
 }

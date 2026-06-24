@@ -21,6 +21,7 @@ export function ProductGallery({
   const [zoom, setZoom] = useState(false);
 
   const gallery = images.length ? images : [''];
+  const activeSrc = imageUrl(gallery[active]);
   const prev = () => setActive((i) => (i - 1 + gallery.length) % gallery.length);
   const next = () => setActive((i) => (i + 1) % gallery.length);
 
@@ -82,7 +83,11 @@ export function ProductGallery({
           <Heart className={`h-5 w-5 ${liked ? 'fill-clay text-clay' : 'text-ink'}`} />
         </button>
 
-        <img src={imageUrl(gallery[active])} alt={name} className="aspect-[4/3] w-full object-cover" />
+        {activeSrc ? (
+          <img src={activeSrc} alt={name} className="aspect-[4/3] w-full object-cover" />
+        ) : (
+          <div className="aspect-[4/3] w-full bg-sand-100" />
+        )}
 
         {gallery.length > 1 && (
           <>
@@ -163,11 +168,13 @@ export function ProductGallery({
             onTouchEnd={onTouchEnd}
             className="touch-pan-y select-none"
           >
-            <img
-              src={imageUrl(gallery[active])}
-              alt={name}
-              className="max-h-[85vh] max-w-full rounded-lg object-contain"
-            />
+            {activeSrc && (
+              <img
+                src={activeSrc}
+                alt={name}
+                className="max-h-[85vh] max-w-full rounded-lg object-contain"
+              />
+            )}
           </div>
           {gallery.length > 1 && (
             <>
