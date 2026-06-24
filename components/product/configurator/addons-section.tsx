@@ -41,7 +41,7 @@ function AddonRow({
             type="button"
             onClick={onPicker}
             aria-label={locale === 'he' ? `החלף ${pick(item.category, locale)}` : `Change ${pick(item.category, locale)}`}
-            className="overflow-hidden rounded-lg ring-offset-2 transition-all duration-200 hover:ring-2 hover:ring-clay/40 active:scale-95"
+            className="overflow-hidden rounded-lg ring-offset-2 transition-all duration-200 hover:ring-2 hover:ring-clay/40 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
           >
             {img ? (
               <img src={img} alt={pick(item.title, locale)} className="aspect-square w-full object-cover" loading="lazy" />
@@ -76,7 +76,7 @@ function AddonRow({
         <button
           type="button"
           onClick={onPicker}
-          className="mt-4 w-full rounded-xl border border-sand-200 bg-white px-4 py-3 text-sm font-semibold text-ink transition-all duration-200 hover:border-sand-400 hover:bg-sand-100 active:scale-[0.99]"
+          className="mt-4 w-full rounded-xl border border-sand-200 bg-white px-4 py-3 text-sm font-semibold text-ink transition-all duration-200 hover:border-sand-400 hover:bg-sand-100 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
         >
           {pick(item.changeLabel, locale)}
         </button>

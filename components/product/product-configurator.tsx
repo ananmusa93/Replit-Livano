@@ -71,8 +71,7 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
       return next;
     });
     toast.error(locale === 'he' ? 'יש להשלים שדות חובה' : 'Please complete required sections', {
-      description:
-        (locale === 'he' ? 'חסר: ' : 'Missing: ') + missingTitles.join(locale === 'he' ? '، ' : ', '),
+      description: (locale === 'he' ? 'חסר: ' : 'Missing: ') + missingTitles.join(', '),
     });
     topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return false;

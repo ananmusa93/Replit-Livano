@@ -30,7 +30,7 @@ export function FabricSection({
               key={c.id}
               type="button"
               onClick={() => onOpenCatalog(c.id)}
-              className={`rounded-xl border px-5 py-2.5 text-sm font-medium transition-all duration-200 active:scale-[0.97] ${
+              className={`rounded-xl border px-5 py-2.5 text-sm font-medium transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-1 ${
                 active
                   ? 'border-clay bg-clay/10 text-clay-dark shadow-sm'
                   : 'border-sand-200 bg-sand-100 text-ink hover:border-clay/40 hover:bg-sand-200'
@@ -46,7 +46,7 @@ export function FabricSection({
         <button
           type="button"
           onClick={() => onOpenCatalog(value.catalogId!)}
-          className="mt-3 text-sm font-semibold text-clay transition-colors hover:text-clay-dark hover:underline"
+          className="mt-3 rounded text-sm font-semibold text-clay transition-colors hover:text-clay-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
         >
           {locale === 'he' ? 'צפה בקטלוג המלא ←' : 'View Full Catalog →'}
         </button>

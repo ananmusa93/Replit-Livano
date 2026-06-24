@@ -46,6 +46,10 @@ export function ProductGallery({
   const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
   const NextIcon = isRtl ? ChevronLeft : ChevronRight;
 
+  // Keyboard focus rings (clay over the image; white over the dark lightbox).
+  const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2';
+  const focusRingDark = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
+
   useEffect(() => {
     if (!zoom) return;
     document.body.style.overflow = 'hidden';
@@ -77,7 +81,7 @@ export function ProductGallery({
         )}
         <button
           onClick={() => setLiked((v) => !v)}
-          className="absolute end-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full bg-white shadow-sm transition-transform duration-150 hover:scale-110 active:scale-95 sm:end-4 sm:top-4 sm:h-10 sm:w-10"
+          className={`absolute end-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full bg-white shadow-sm transition-transform duration-150 hover:scale-110 active:scale-95 sm:end-4 sm:top-4 sm:h-10 sm:w-10 ${focusRing}`}
           aria-label={locale === 'he' ? 'שמור' : 'Save'}
         >
           <Heart className={`h-4 w-4 transition-colors sm:h-5 sm:w-5 ${liked ? 'fill-clay text-clay' : 'text-ink'}`} />
@@ -93,14 +97,14 @@ export function ProductGallery({
           <>
             <button
               onClick={prev}
-              className="absolute start-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow transition-all duration-150 hover:scale-110 hover:bg-white active:scale-95 sm:start-3 sm:h-9 sm:w-9"
+              className={`absolute start-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow transition-all duration-150 hover:scale-110 hover:bg-white active:scale-95 sm:start-3 sm:h-9 sm:w-9 ${focusRing}`}
               aria-label={locale === 'he' ? 'הקודם' : 'Previous'}
             >
               <PrevIcon className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
             <button
               onClick={next}
-              className="absolute end-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow transition-all duration-150 hover:scale-110 hover:bg-white active:scale-95 sm:end-3 sm:h-9 sm:w-9"
+              className={`absolute end-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow transition-all duration-150 hover:scale-110 hover:bg-white active:scale-95 sm:end-3 sm:h-9 sm:w-9 ${focusRing}`}
               aria-label={locale === 'he' ? 'הבא' : 'Next'}
             >
               <NextIcon className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -110,7 +114,7 @@ export function ProductGallery({
 
         <button
           onClick={() => setZoom(true)}
-          className="absolute bottom-3 start-3 grid h-7 w-7 place-items-center rounded-full bg-white/90 shadow transition-all duration-150 hover:scale-110 hover:bg-white active:scale-95 sm:bottom-4 sm:start-4 sm:h-9 sm:w-9"
+          className={`absolute bottom-3 start-3 grid h-7 w-7 place-items-center rounded-full bg-white/90 shadow transition-all duration-150 hover:scale-110 hover:bg-white active:scale-95 sm:bottom-4 sm:start-4 sm:h-9 sm:w-9 ${focusRing}`}
           aria-label={locale === 'he' ? 'הגדל' : 'Zoom'}
         >
           <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -125,7 +129,7 @@ export function ProductGallery({
                 type="button"
                 onClick={() => setActive(i)}
                 aria-label={locale === 'he' ? `תמונה ${i + 1}` : `Go to image ${i + 1}`}
-                className={`h-2.5 w-2.5 rounded-full transition-all duration-200 ${
+                className={`h-2.5 w-2.5 rounded-full transition-all duration-200 ${focusRing} ${
                   active === i ? 'scale-100 bg-clay' : 'border border-white/90 bg-transparent hover:border-white'
                 }`}
               />
@@ -142,7 +146,7 @@ export function ProductGallery({
               key={i}
               onClick={() => setActive(i)}
               aria-label={locale === 'he' ? `תמונה ${i + 1}` : `Image ${i + 1}`}
-              className={`overflow-hidden rounded-xl border-2 transition-all duration-150 hover:opacity-90 active:scale-95 ${
+              className={`overflow-hidden rounded-xl border-2 transition-all duration-150 hover:opacity-90 active:scale-95 ${focusRing} ${
                 active === i ? 'border-clay' : 'border-sand-200 hover:border-clay/40'
               }`}
             >
@@ -157,7 +161,7 @@ export function ProductGallery({
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4" onClick={() => setZoom(false)}>
           <button
             onClick={() => setZoom(false)}
-            className="absolute end-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-95"
+            className={`absolute end-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-95 ${focusRingDark}`}
             aria-label={locale === 'he' ? 'סגור' : 'Close'}
           >
             <X className="h-5 w-5" />
@@ -181,14 +185,14 @@ export function ProductGallery({
             <>
               <button
                 onClick={(e) => { e.stopPropagation(); prev(); }}
-                className="absolute start-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-95 sm:start-4 sm:h-11 sm:w-11"
+                className={`absolute start-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-95 sm:start-4 sm:h-11 sm:w-11 ${focusRingDark}`}
                 aria-label={locale === 'he' ? 'הקודם' : 'Previous'}
               >
                 <PrevIcon className="h-5 w-5 sm:h-6 sm:w-6" />
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); next(); }}
-                className="absolute end-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-95 sm:end-4 sm:h-11 sm:w-11"
+                className={`absolute end-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-95 sm:end-4 sm:h-11 sm:w-11 ${focusRingDark}`}
                 aria-label={locale === 'he' ? 'הבא' : 'Next'}
               >
                 <NextIcon className="h-5 w-5 sm:h-6 sm:w-6" />

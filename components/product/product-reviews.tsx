@@ -104,7 +104,7 @@ export function ProductReviews({
             <button
               type="button"
               onClick={() => setFormOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-clay px-4 py-2 text-sm font-semibold text-white transition-all duration-200 hover:bg-clay-dark hover:shadow-md active:scale-[0.97]"
+              className="inline-flex items-center gap-2 rounded-xl bg-clay px-4 py-2 text-sm font-semibold text-white transition-all duration-200 hover:bg-clay-dark hover:shadow-md active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
             >
               <Pencil className="h-4 w-4" /> {locale === 'he' ? 'הוסף ביקורת' : 'Add Review'}
             </button>
@@ -136,7 +136,7 @@ export function ProductReviews({
               <button
                 type="button"
                 onClick={() => setShowAll((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-xl border border-sand-200 px-5 py-2 text-sm font-semibold text-ink transition-all duration-200 hover:border-sand-400 hover:bg-sand-100 active:scale-[0.97]"
+                className="inline-flex items-center gap-1 rounded-xl border border-sand-200 px-5 py-2 text-sm font-semibold text-ink transition-all duration-200 hover:border-sand-400 hover:bg-sand-100 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
               >
                 {showAll ? (locale === 'he' ? 'הצג פחות' : 'Show less') : locale === 'he' ? 'הצג עוד' : 'Show more'}
                 <ChevronDown className={`h-4 w-4 transition-transform ${showAll ? 'rotate-180' : ''}`} />
@@ -225,7 +225,7 @@ function ReviewForm({
           <button
             onClick={onClose}
             aria-label={locale === 'he' ? 'סגור' : 'Close'}
-            className="grid h-9 w-9 place-items-center rounded-full border border-sand-200 text-ink-muted transition-all duration-200 hover:rotate-90 hover:bg-sand-100 active:scale-90"
+            className="grid h-9 w-9 place-items-center rounded-full border border-sand-200 text-ink-muted transition-all duration-200 hover:rotate-90 hover:bg-sand-100 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-1"
           >
             <X className="h-4 w-4" />
           </button>
@@ -280,13 +280,13 @@ function ReviewForm({
         <div className="flex justify-end gap-2 border-t border-sand-200 bg-sand-100/60 px-5 py-4">
           <button
             onClick={onClose}
-            className="rounded-xl border border-sand-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink transition-all duration-200 hover:bg-sand-100 active:scale-[0.97]"
+            className="rounded-xl border border-sand-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink transition-all duration-200 hover:bg-sand-100 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
           >
             {locale === 'he' ? 'ביטול' : 'Cancel'}
           </button>
           <button
             onClick={submit}
-            className="rounded-xl bg-clay px-6 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-clay-dark hover:shadow-md active:scale-[0.97]"
+            className="rounded-xl bg-clay px-6 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-clay-dark hover:shadow-md active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
           >
             {locale === 'he' ? 'שליחת ביקורת' : 'Submit Review'}
           </button>

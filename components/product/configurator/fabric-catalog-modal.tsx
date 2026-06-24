@@ -70,7 +70,7 @@ export function FabricCatalogModal({
           <button
             onClick={onClose}
             aria-label={locale === 'he' ? 'סגור' : 'Close'}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-sand-200 bg-white text-ink-muted transition-all duration-200 hover:rotate-90 hover:bg-sand-100 hover:text-ink active:scale-90"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-sand-200 bg-white text-ink-muted transition-all duration-200 hover:rotate-90 hover:bg-sand-100 hover:text-ink active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-1"
           >
             <X className="h-4 w-4" />
           </button>
@@ -85,7 +85,7 @@ export function FabricCatalogModal({
                 <button
                   key={c.id}
                   onClick={() => switchCatalog(c.id)}
-                  className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 active:scale-95 ${
+                  className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-1 ${
                     active
                       ? 'bg-clay text-white shadow-sm'
                       : 'text-ink-muted hover:bg-white hover:text-ink'
@@ -149,7 +149,7 @@ export function FabricCatalogModal({
                       disabled={!available}
                       onClick={() => available && setModalColorId(c.id)}
                       title={available ? `${c.code} ${pick(c.name, locale)}` : locale === 'he' ? 'אזל' : 'Unavailable'}
-                      className={`group relative flex items-center gap-2.5 rounded-xl border-2 p-2 text-start transition-all duration-200 ${
+                      className={`group relative flex items-center gap-2.5 rounded-xl border-2 p-2 text-start transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-1 ${
                         active
                           ? 'border-clay bg-clay/10 shadow-sm'
                           : available
@@ -219,14 +219,14 @@ export function FabricCatalogModal({
           <div className="flex gap-2 sm:gap-3">
             <button
               onClick={onClose}
-              className="flex-1 rounded-xl border border-sand-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink transition-all duration-200 hover:bg-sand-100 active:scale-[0.97] sm:flex-none"
+              className="flex-1 rounded-xl border border-sand-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink transition-all duration-200 hover:bg-sand-100 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 sm:flex-none"
             >
               {locale === 'he' ? 'ביטול' : 'Cancel'}
             </button>
             <button
               onClick={() => modalColorId && onConfirm(modalCatalogId, modalColorId)}
               disabled={!modalColorId}
-              className="flex-1 rounded-xl bg-clay px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-clay-dark hover:shadow-md active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 sm:flex-none"
+              className="flex-1 rounded-xl bg-clay px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-clay-dark hover:shadow-md active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 sm:flex-none"
             >
               {locale === 'he' ? 'אישור בחירה' : 'Confirm Selection'}
             </button>
