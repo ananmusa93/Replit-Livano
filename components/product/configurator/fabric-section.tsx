@@ -2,33 +2,30 @@ import type { FabricGroup, FabricSelection } from '@/lib/configurator/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { pick } from '@/lib/utils';
 import { fabricLabel } from '@/lib/configurator/engine';
-import { SectionCard, StepHeader, SelectedPill } from './primitives';
+import { SelectedPill } from './primitives';
 
 export function FabricSection({
   group,
-  step,
   value,
   onOpenCatalog,
   locale,
 }: {
   group: FabricGroup;
-  step: number;
   value: FabricSelection;
   onOpenCatalog: (catalogId: string) => void;
   locale: Locale;
 }) {
   const label = fabricLabel(group, value, locale);
+  const activeCatalogId = value.catalogId ?? group.catalogs[0]?.id;
 
   return (
-    <SectionCard>
-      <StepHeader n={step} title={pick(group.title, locale)} required={group.required} />
+    <>
       <p className="mb-2 text-sm font-medium text-ink">{pick(group.catalogPrompt, locale)}</p>
-      {group.catalogHint && (
-        <p className="mb-3 text-xs text-ink-muted">{pick(group.catalogHint, locale)}</p>
-      )}
+      {group.catalogHint && <p className="mb-3 text-xs text-ink-muted">{pick(group.catalogHint, locale)}</p>}
+
       <div className="flex flex-wrap gap-2">
         {group.catalogs.map((c) => {
-          const active = value.catalogId === c.id;
+          const active = c.id === activeCatalogId;
           return (
             <button
               key={c.id}
@@ -46,11 +43,19 @@ export function FabricSection({
         })}
       </div>
 
+      <button
+        type="button"
+        onClick={() => onOpenCatalog(activeCatalogId)}
+        className="mt-3 text-sm font-semibold text-clay hover:underline"
+      >
+        {locale === 'he' ? 'צפה בקטלוג המלא ←' : 'View Full Catalog →'}
+      </button>
+
       {label && (
         <div className="mt-4">
           <SelectedPill label={pick(group.selectedLabel ?? group.title, locale)} value={label} />
         </div>
       )}
-    </SectionCard>
+    </>
   );
 }

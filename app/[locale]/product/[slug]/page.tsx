@@ -60,6 +60,7 @@ export default async function ProductPage({ params }: Props) {
   const sale = salePrice(product.basePrice, product.discountPct);
   const save = product.basePrice - sale;
   const starsFull = Math.round(product.rating);
+  const reviewsCount = product.reviews?.length ?? product.reviewCount;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -112,17 +113,21 @@ export default async function ProductPage({ params }: Props) {
             </div>
           </div>
 
-          {product.reviewCount > 0 && (
-            <div className="mt-2 flex items-center gap-2">
+          {reviewsCount > 0 && (
+            <a
+              href="#reviews-section"
+              className="mt-2 -mx-1 flex w-fit items-center gap-2 rounded-md px-1 py-0.5 transition-colors hover:bg-clay/5"
+              aria-label={isRtl ? 'מעבר לביקורות' : 'Jump to reviews'}
+            >
               <div className="flex shrink-0 gap-0.5">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star key={i} className={`h-4 w-4 ${i < starsFull ? 'fill-clay text-clay' : 'fill-sand-300 text-sand-300'}`} />
                 ))}
               </div>
               <span className="text-sm text-ink-muted">
-                ({product.reviewCount} {isRtl ? 'ביקורות' : 'Reviews'})
+                ({reviewsCount} {isRtl ? 'ביקורות' : 'Reviews'})
               </span>
-            </div>
+            </a>
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-2 sm:gap-3">
@@ -145,8 +150,8 @@ export default async function ProductPage({ params }: Props) {
             <ProductGallery images={product.gallery} discountPct={product.discountPct} name={name} locale={locale} />
             <DeliveryBanner productionDays={product.productionDays} locale={locale} />
             {!!product.realHomes?.length && <RealHomes images={product.realHomes} locale={locale} />}
-            {product.reviewSummary && !!product.reviews?.length && (
-              <ProductReviews summary={product.reviewSummary} reviews={product.reviews} locale={locale} />
+            {!!product.reviews?.length && (
+              <ProductReviews reviews={product.reviews} locale={locale} />
             )}
           </div>
 

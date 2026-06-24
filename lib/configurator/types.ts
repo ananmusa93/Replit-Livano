@@ -43,14 +43,15 @@ export interface SizeGroup extends BaseGroup {
   widths: SizeWidth[];
   lengths: SizeLength[];
   nameRules?: SizeNameRule[];
+  allowOther?: boolean; // adds an "Other" option → free custom cm input
 }
 
-// ── 2. Fabric & Color (catalog chips → color modal) ──────────────────
+// ── 2. Fabric & Color (catalog chips → full catalog modal) ───────────
 export type ColorStatus = 'available' | 'out_of_stock';
 export interface FabricColor {
   id: string;
-  name: LocalizedText; // e.g. "Velvet 1"
-  sub: LocalizedText; // e.g. "Ivory"
+  code: string; // catalog code, e.g. "05"
+  name: LocalizedText; // e.g. "Sand"
   hex: string;
   status?: ColorStatus;
   priceDelta?: number;
@@ -59,6 +60,9 @@ export interface FabricColor {
 export interface FabricCatalog {
   id: string;
   name: LocalizedText;
+  description?: LocalizedText;
+  tags?: LocalizedText[];
+  fullImage?: string; // full catalog swatch image (shown in the modal)
   colors: FabricColor[];
 }
 export interface FabricGroup extends BaseGroup {
@@ -79,9 +83,9 @@ export interface AddonItem {
   title: LocalizedText;
   description?: LocalizedText;
   price: number;
-  defaultOn?: boolean;
-  changeable?: boolean; // shows a "Change …" button (e.g. mattress)
-  changeLabel?: LocalizedText;
+  picker?: boolean; // image opens a picker modal (e.g. mattress)
+  addLabel?: LocalizedText; // "Yes" replacement when inactive (e.g. "Add Mattress")
+  changeLabel?: LocalizedText; // "Change …" button shown when selected
 }
 export interface AddonsGroup extends BaseGroup {
   kind: 'addons';
@@ -100,6 +104,7 @@ export type ConfiguratorGroup = SizeGroup | FabricGroup | AddonsGroup | NotesGro
 export interface ProductReview {
   id: string;
   name: string;
+  city?: string;
   rating: number; // 0–5
   text: LocalizedText;
   images?: string[];
@@ -146,6 +151,8 @@ export interface SizeSelection {
   kind: 'size';
   widthCm?: number;
   lengthCm?: number;
+  widthOther?: boolean; // "Other" selected for width → widthCm is a custom value
+  lengthOther?: boolean;
 }
 export interface FabricSelection {
   kind: 'fabric';
@@ -154,7 +161,8 @@ export interface FabricSelection {
 }
 export interface AddonsSelection {
   kind: 'addons';
-  on: Record<string, boolean>;
+  /** Per-item answer; a missing key means "not selected yet". */
+  choices: Record<string, 'yes' | 'no'>;
 }
 export interface NotesSelection {
   kind: 'notes';

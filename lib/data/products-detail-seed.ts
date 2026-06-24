@@ -14,85 +14,141 @@ const u = (id: string, w = 1200) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
 
 /* ── Fabric catalogs (master library copied per product) ───────────── */
-type ColorDef = { he: string; en: string; hex: string; oos?: boolean; def?: boolean };
+type ColorDef = { code: string; he: string; en: string; hex: string; oos?: boolean; def?: boolean };
 
-function buildColors(prefixHe: string, prefixEn: string, list: ColorDef[]): FabricColor[] {
-  return list.map((c, i) => ({
-    id: `${prefixEn.toLowerCase()}-${i + 1}`,
-    name: { he: `${prefixHe} ${i + 1}`, en: `${prefixEn} ${i + 1}` },
-    sub: { he: c.he, en: c.en },
+function buildColors(catalogId: string, list: ColorDef[]): FabricColor[] {
+  return list.map((c) => ({
+    id: `${catalogId}-${c.code}`,
+    code: c.code,
+    name: { he: c.he, en: c.en },
     hex: c.hex,
     status: c.oos ? ('out_of_stock' as const) : ('available' as const),
     default: c.def,
   }));
 }
 
-const VELVET: FabricCatalog = {
-  id: 'velvet',
-  name: { he: 'קטיפה', en: 'Velvet' },
-  colors: buildColors('קטיפה', 'Velvet', [
-    { he: 'שנהב', en: 'Ivory', hex: '#e8d9c4' },
-    { he: 'בז׳', en: 'Beige', hex: '#c69a74' },
-    { he: 'טאופ', en: 'Taupe', hex: '#7a5439' },
-    { he: 'אפור', en: 'Grey', hex: '#6f6862' },
-    { he: 'ירוק זית', en: 'Olive Green', hex: '#4a4a2a', def: true },
-    { he: 'פחם', en: 'Charcoal', hex: '#3a3330' },
+const ASIA: FabricCatalog = {
+  id: 'asia',
+  name: { he: 'אסיה', en: 'Asia' },
+  description: {
+    he: 'בד רך ועמיד עם מרקם טבעי. נוח, נושם וקל לתחזוקה.',
+    en: 'Soft and durable fabric with a natural texture. Comfortable, breathable and easy to maintain.',
+  },
+  tags: [
+    { he: 'מגע רך', en: 'Soft Touch' },
+    { he: 'עמיד', en: 'Durable' },
+    { he: 'קל לניקוי', en: 'Easy Clean' },
+  ],
+  fullImage: u('1620799139507-2a76f79a2f4d', 800),
+  colors: buildColors('asia', [
+    { code: '01', he: 'לבן שבור', en: 'Off White', hex: '#efe9df' },
+    { code: '02', he: 'בז׳', en: 'Beige', hex: '#d8c4a8' },
+    { code: '03', he: 'אפור בהיר', en: 'Light Grey', hex: '#c9c7c2' },
+    { code: '04', he: 'בז׳ בהיר', en: 'Light Beige', hex: '#c9b89a' },
+    { code: '05', he: 'חול', en: 'Sand', hex: '#a98765', def: true },
+    { code: '06', he: 'טאופ', en: 'Taupe', hex: '#8b6f54' },
+    { code: '07', he: 'טאופ כהה', en: 'Dark Taupe', hex: '#6a513c' },
+    { code: '08', he: 'אפור כהה', en: 'Dark Grey', hex: '#4f4d4b', oos: true },
+    { code: '09', he: 'אפור בהיר', en: 'Light Grey', hex: '#b8b6b1' },
+    { code: '10', he: 'אפור', en: 'Grey', hex: '#8a8782' },
+    { code: '11', he: 'אפור קרח', en: 'Ice Grey', hex: '#dcdcd8' },
+    { code: '12', he: 'תכלת', en: 'Light Blue', hex: '#a9c3cf' },
+    { code: '13', he: 'חרדל', en: 'Mustard', hex: '#d6a73a' },
+    { code: '14', he: 'ורוד', en: 'Pink', hex: '#e6a8a0' },
+    { code: '15', he: 'אלמוג', en: 'Coral', hex: '#d9533a', oos: true },
+    { code: '16', he: 'אפור כחלחל', en: 'Blue Grey', hex: '#5e6f78' },
+    { code: '17', he: 'טורקיז', en: 'Aqua', hex: '#2f8e8a' },
+    { code: '18', he: 'ירוק כהה', en: 'Dark Green', hex: '#1f3a36' },
   ]),
 };
 
-const LINEN: FabricCatalog = {
-  id: 'linen',
-  name: { he: 'פשתן', en: 'Linen' },
-  colors: buildColors('פשתן', 'Linen', [
-    { he: 'טבעי', en: 'Natural', hex: '#e7ddc9' },
-    { he: 'חול', en: 'Sand', hex: '#d8c4a4' },
-    { he: 'אבן', en: 'Stone', hex: '#b6ab98' },
-    { he: 'חמרה', en: 'Clay', hex: '#b98b6a' },
-    { he: 'מרווה', en: 'Sage', hex: '#9aa183' },
-    { he: 'גרפיט', en: 'Graphite', hex: '#54514c' },
+const BUCKLEY: FabricCatalog = {
+  id: 'buckley',
+  name: { he: 'באקלי', en: 'Buckley' },
+  description: {
+    he: 'קטיפה איכותית עם ברק עשיר ומגע רך. מראה יוקרתי ועמידות גבוהה.',
+    en: 'Premium velvet with a rich sheen and soft hand-feel. Luxurious appearance with great durability.',
+  },
+  tags: [
+    { he: 'קטיפה', en: 'Velvet' },
+    { he: 'פרימיום', en: 'Premium' },
+    { he: 'דוחה כתמים', en: 'Stain Resist' },
+  ],
+  fullImage: u('1567225557594-88d73e55f2cb', 800),
+  colors: buildColors('buckley', [
+    { code: '01', he: 'שנהב', en: 'Ivory', hex: '#e8d9c4' },
+    { code: '02', he: 'בז׳', en: 'Beige', hex: '#c69a74' },
+    { code: '03', he: 'טאופ', en: 'Taupe', hex: '#7a5439' },
+    { code: '04', he: 'אפור', en: 'Grey', hex: '#6f6862' },
+    { code: '05', he: 'ירוק זית', en: 'Olive Green', hex: '#4a4a2a' },
+    { code: '06', he: 'פחם', en: 'Charcoal', hex: '#3a3330', oos: true },
   ]),
 };
 
-const BOUCLE: FabricCatalog = {
-  id: 'boucle',
-  name: { he: 'בוקלה', en: 'Bouclé' },
-  colors: buildColors('בוקלה', 'Bouclé', [
-    { he: 'שמנת', en: 'Cream', hex: '#efe7d8' },
-    { he: 'שיבולת', en: 'Oat', hex: '#ddcdb2' },
-    { he: 'גמל', en: 'Camel', hex: '#c39a6b' },
-    { he: 'חלוק', en: 'Pebble', hex: '#a99f92' },
-    { he: 'אזוב', en: 'Moss', hex: '#7e8466', oos: true },
-    { he: 'צפחה', en: 'Slate', hex: '#5b5f63' },
+const ROYAL_VELVET: FabricCatalog = {
+  id: 'royal-velvet',
+  name: { he: 'קטיפה מלכותית', en: 'Royal Velvet' },
+  description: {
+    he: 'קטיפה עמוקת מוך בגימור מלכותי. רכה ומושלמת לפריטים בולטים.',
+    en: 'Deep-pile velvet with a regal finish. Soft, plush and perfect for statement pieces.',
+  },
+  tags: [
+    { he: 'רך ועשיר', en: 'Plush' },
+    { he: 'מגע רך', en: 'Soft Touch' },
+    { he: 'יוקרה', en: 'Luxury' },
+  ],
+  fullImage: u('1616627561950-9f746e330187', 800),
+  colors: buildColors('royal-velvet', [
+    { code: '01', he: 'שמפניה', en: 'Champagne', hex: '#d8c39a' },
+    { code: '02', he: 'ורד', en: 'Rose', hex: '#b97a7a' },
+    { code: '03', he: 'אמרלד', en: 'Emerald', hex: '#1f5a48' },
+    { code: '04', he: 'נייבי', en: 'Navy', hex: '#1f2c4a' },
+    { code: '05', he: 'בורדו', en: 'Burgundy', hex: '#5a1f2a' },
   ]),
 };
 
-const CHENILLE: FabricCatalog = {
-  id: 'chenille',
-  name: { he: 'שניל', en: 'Chenille' },
-  colors: buildColors('שניל', 'Chenille', [
-    { he: 'פנינה', en: 'Pearl', hex: '#ece4d6' },
-    { he: 'חיטה', en: 'Wheat', hex: '#d6bd92' },
-    { he: 'קקאו', en: 'Cocoa', hex: '#7c5a44' },
-    { he: 'אפר', en: 'Ash', hex: '#9b948b' },
-    { he: 'יער', en: 'Forest', hex: '#3f5341' },
-    { he: 'אוניקס', en: 'Onyx', hex: '#322e2b' },
+const LINEN_STYLE: FabricCatalog = {
+  id: 'linen-style',
+  name: { he: 'סגנון פשתן', en: 'Linen Style' },
+  description: {
+    he: 'מראה פשתן טבעי. נושם, קליל ונצחי.',
+    en: 'Natural linen-look weave. Breathable, casual and timeless.',
+  },
+  tags: [
+    { he: 'נושם', en: 'Breathable' },
+    { he: 'טבעי', en: 'Natural' },
+    { he: 'מגע רך', en: 'Soft Touch' },
+  ],
+  fullImage: u('1604147706283-d7119b5b822c', 800),
+  colors: buildColors('linen-style', [
+    { code: '01', he: 'טבעי', en: 'Natural', hex: '#d9cdb6' },
+    { code: '02', he: 'אבן', en: 'Stone', hex: '#a89f8b' },
+    { code: '03', he: 'צפחה', en: 'Slate', hex: '#6c7079' },
+    { code: '04', he: 'אינדיגו', en: 'Indigo', hex: '#3a4a66' },
   ]),
 };
 
-const LEATHER: FabricCatalog = {
-  id: 'leather',
-  name: { he: 'עור', en: 'Leather' },
-  colors: buildColors('עור', 'Leather', [
-    { he: 'עצם', en: 'Bone', hex: '#e3d8c6' },
-    { he: 'שזוף', en: 'Tan', hex: '#c08a55' },
-    { he: 'קוניאק', en: 'Cognac', hex: '#8a4f2c' },
-    { he: 'אפור', en: 'Grey', hex: '#7d756c' },
-    { he: 'אספרסו', en: 'Espresso', hex: '#4a382c' },
-    { he: 'שחור', en: 'Black', hex: '#26211d' },
+const SOFT_TOUCH: FabricCatalog = {
+  id: 'soft-touch',
+  name: { he: 'מגע רך', en: 'Soft Touch' },
+  description: {
+    he: 'מיקרופייבר רך במיוחד עם מגע קטיפתי ומשטח קל לניקוי.',
+    en: 'Ultra-soft microfibre with a velvety hand-feel and easy-clean surface.',
+  },
+  tags: [
+    { he: 'מגע רך', en: 'Soft Touch' },
+    { he: 'קל לניקוי', en: 'Easy Clean' },
+    { he: 'ידידותי לחיות מחמד', en: 'Pet Friendly' },
+  ],
+  fullImage: u('1620799139507-2a76f79a2f4d', 800),
+  colors: buildColors('soft-touch', [
+    { code: '01', he: 'שמנת', en: 'Cream', hex: '#ecdfc8' },
+    { code: '02', he: 'מוקה', en: 'Mocha', hex: '#7a5a44' },
+    { code: '03', he: 'גרפיט', en: 'Graphite', hex: '#3d3a38' },
   ]),
 };
 
-const BED_CATALOGS = [VELVET, LINEN, BOUCLE, CHENILLE, LEATHER];
+const BED_CATALOGS = [ASIA, BUCKLEY, ROYAL_VELVET, LINEN_STYLE, SOFT_TOUCH];
 
 /* ── Default bed configurator (CMS template) ───────────────────────── */
 export function defaultBedGroups(): ConfiguratorGroup[] {
@@ -124,6 +180,7 @@ export function defaultBedGroups(): ConfiguratorGroup[] {
         { maxWidthCm: 180, label: { he: 'קינג', en: 'King' } },
         { maxWidthCm: 999, label: { he: 'סופר קינג', en: 'Super King' } },
       ],
+      allowOther: true,
     },
     {
       id: 'fabric',
@@ -148,7 +205,6 @@ export function defaultBedGroups(): ConfiguratorGroup[] {
           title: { he: 'תא אחסון מתרומם', en: 'Lift-up storage box' },
           description: { he: 'אחסון מרווח מתחת למיטה, מושלם לתוספת מקום.', en: 'Spacious under-bed storage perfect for extra space.' },
           price: 500,
-          defaultOn: true,
         },
         {
           id: 'mattress',
@@ -158,8 +214,8 @@ export function defaultBedGroups(): ConfiguratorGroup[] {
           title: { he: 'נוחות יוקרתית (180 × 200 ס״מ)', en: 'Luxe Comfort (180 × 200 cm)' },
           description: { he: 'קפיצים נפרדים | קושי בינוני\nגובה: 28 ס״מ', en: 'Pocket Spring | Medium Firm\nHeight: 28 cm' },
           price: 600,
-          defaultOn: true,
-          changeable: true,
+          picker: true,
+          addLabel: { he: 'הוסף מזרן', en: 'Add Mattress' },
           changeLabel: { he: 'החלף מזרן', en: 'Change Mattress' },
         },
       ],
@@ -201,6 +257,7 @@ const BED_REVIEWS: ProductReview[] = [
   {
     id: 'r1',
     name: 'Maya L.',
+    city: 'תל אביב',
     rating: 5,
     text: { he: 'האיכות מדהימה! נראית אפילו יותר טוב במציאות.', en: 'The quality is amazing! It looks even better in person.' },
     images: [u('1616594039964-ae9021a400a0', 200), u('1505693416388-ac5ce068fe85', 200)],
@@ -208,6 +265,7 @@ const BED_REVIEWS: ProductReview[] = [
   {
     id: 'r2',
     name: 'Daniel S.',
+    city: 'חיפה',
     rating: 5,
     text: { he: 'התאמה אישית מושלמת ושירות לקוחות מעולה.', en: 'Perfect customization and great customer service.' },
     images: [u('1567538096630-e0c55bd6374c', 200)],
@@ -215,9 +273,31 @@ const BED_REVIEWS: ProductReview[] = [
   {
     id: 'r3',
     name: 'Roni B.',
+    city: 'ירושלים',
     rating: 4,
     text: { he: 'אנחנו כל כך מרוצים מהמיטה החדשה. ממליצים בחום!', en: 'We are so happy with our new bed. Highly recommended!' },
     images: [u('1540574163026-643ea20ade25', 200)],
+  },
+  {
+    id: 'r4',
+    name: 'Sara K.',
+    city: 'באר שבע',
+    rating: 5,
+    text: { he: 'עבודת גימור יפהפייה, המשלוח היה מהיר וחלק.', en: 'Beautiful craftsmanship, delivery was quick and smooth.' },
+  },
+  {
+    id: 'r5',
+    name: 'Omar T.',
+    city: 'נצרת',
+    rating: 5,
+    text: { he: 'הבד מרגיש יוקרתי והצבע תאם בדיוק למה שבחרתי.', en: 'Fabric feels premium and the color matched exactly what I picked.' },
+  },
+  {
+    id: 'r6',
+    name: 'Lina M.',
+    city: 'נתניה',
+    rating: 4,
+    text: { he: 'אפשרות האחסון היא שינוי משמעותי לחדר שינה קטן.', en: 'Storage option is a game changer for a small bedroom.' },
   },
 ];
 

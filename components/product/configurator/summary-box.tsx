@@ -69,7 +69,7 @@ export function SummaryBox({
 
       <div className="mt-3 flex items-end justify-between border-t border-emerald-600/20 pt-3">
         <span className="text-xl font-bold text-ink">{locale === 'he' ? 'סה״כ' : 'Total'}</span>
-        <span className="text-3xl font-bold text-emerald-700">{formatPrice(config.total, locale)}</span>
+        <span className="text-xl font-semibold text-ink">{formatPrice(config.total, locale)}</span>
       </div>
     </div>
   );

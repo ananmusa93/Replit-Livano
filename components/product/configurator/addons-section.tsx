@@ -4,7 +4,7 @@ import type { AddonsGroup, AddonItem, AddonsSelection } from '@/lib/configurator
 import type { Locale } from '@/lib/i18n/routing';
 import { pick, formatPrice } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
-import { SectionCard, StepHeader, YesNoToggle } from './primitives';
+import { YesNoToggle } from './primitives';
 
 const ICONS: Record<string, ReactNode> = {
   package: <Package className="h-4 w-4" />,
@@ -14,15 +14,18 @@ const ICONS: Record<string, ReactNode> = {
 
 function AddonRow({
   item,
-  on,
-  onChange,
+  choice,
+  onChoice,
+  onPicker,
   locale,
 }: {
   item: AddonItem;
-  on: boolean;
-  onChange: (on: boolean) => void;
+  choice: 'yes' | 'no' | undefined;
+  onChoice: (v: 'yes' | 'no') => void;
+  onPicker?: () => void;
   locale: Locale;
 }) {
+  const img = item.image ? imageUrl(item.image) : '';
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
@@ -31,59 +34,83 @@ function AddonRow({
         </div>
         <span className="text-sm font-semibold text-ink">+{formatPrice(item.price, locale)}</span>
       </div>
-      <div className="grid grid-cols-[72px_1fr_auto] items-center gap-3 sm:grid-cols-[80px_1fr_auto] sm:gap-4">
-        {item.image ? (
-          <img
-            src={imageUrl(item.image)}
-            alt={pick(item.title, locale)}
-            className="aspect-square w-full rounded-lg object-cover"
-            loading="lazy"
-          />
+
+      <div className="grid grid-cols-[72px_1fr] items-start gap-3 sm:grid-cols-[80px_1fr_auto] sm:items-center sm:gap-4">
+        {item.picker && onPicker ? (
+          <button
+            type="button"
+            onClick={onPicker}
+            aria-label={locale === 'he' ? `החלף ${pick(item.category, locale)}` : `Change ${pick(item.category, locale)}`}
+            className="overflow-hidden rounded-lg ring-offset-2 transition hover:ring-2 hover:ring-clay/40"
+          >
+            <img src={img} alt={pick(item.title, locale)} className="aspect-square w-full object-cover" loading="lazy" />
+          </button>
+        ) : img ? (
+          <img src={img} alt={pick(item.title, locale)} className="aspect-square w-full rounded-lg object-cover" loading="lazy" />
         ) : (
           <div className="aspect-square w-full rounded-lg bg-sand-100" />
         )}
+
         <div className="min-w-0">
           <p className="font-semibold text-ink">{pick(item.title, locale)}</p>
           {item.description && (
             <p className="whitespace-pre-line text-sm text-ink-muted">{pick(item.description, locale)}</p>
           )}
         </div>
-        <YesNoToggle on={on} onChange={onChange} locale={locale} />
+
+        <div className="col-span-2 sm:col-span-1">
+          <YesNoToggle
+            value={choice}
+            onChange={onChoice}
+            locale={locale}
+            yesLabel={item.addLabel ? pick(item.addLabel, locale) : undefined}
+          />
+        </div>
       </div>
+
+      {choice === 'yes' && item.changeLabel && onPicker && (
+        <button
+          type="button"
+          onClick={onPicker}
+          className="mt-4 w-full rounded-xl border border-sand-200 bg-white px-4 py-3 text-sm font-semibold text-ink transition hover:bg-sand-100"
+        >
+          {pick(item.changeLabel, locale)}
+        </button>
+      )}
     </div>
   );
 }
 
 export function AddonsSection({
   group,
-  step,
   value,
   onChange,
+  onPicker,
   locale,
 }: {
   group: AddonsGroup;
-  step: number;
   value: AddonsSelection;
   onChange: (v: AddonsSelection) => void;
+  onPicker: (itemId: string) => void;
   locale: Locale;
 }) {
-  const setItem = (itemId: string, on: boolean) =>
-    onChange({ kind: 'addons', on: { ...value.on, [itemId]: on } });
+  const setItem = (itemId: string, v: 'yes' | 'no') =>
+    onChange({ kind: 'addons', choices: { ...value.choices, [itemId]: v } });
 
   return (
-    <SectionCard>
-      <StepHeader n={step} title={pick(group.title, locale)} />
+    <>
       {group.items.map((item, i) => (
         <div key={item.id}>
           {i > 0 && <div className="my-5 border-t border-sand-200" />}
           <AddonRow
             item={item}
-            on={!!value.on[item.id]}
-            onChange={(on) => setItem(item.id, on)}
+            choice={value.choices[item.id]}
+            onChoice={(v) => setItem(item.id, v)}
+            onPicker={item.picker ? () => onPicker(item.id) : undefined}
             locale={locale}
           />
         </div>
       ))}
-    </SectionCard>
+    </>
   );
 }

@@ -61,9 +61,7 @@ export function initSelections(product: ProductDetail): Selections {
         break;
       }
       case 'addons': {
-        const on: Record<string, boolean> = {};
-        for (const item of g.items) on[item.id] = !!item.defaultOn;
-        sel[g.id] = { kind: 'addons', on };
+        sel[g.id] = { kind: 'addons', choices: {} };
         break;
       }
       case 'notes':
@@ -94,7 +92,7 @@ export function fabricLabel(group: FabricGroup, sel: FabricSelection | undefined
   const catalog = group.catalogs.find((c) => c.id === sel.catalogId);
   const color = catalog?.colors.find((c) => c.id === sel.colorId);
   if (!catalog || !color) return null;
-  return `${pick(catalog.name, locale)} – ${pick(color.name, locale)} (${pick(color.sub, locale)})`;
+  return `${pick(catalog.name, locale)} – ${color.code} ${pick(color.name, locale)}`;
 }
 
 /* ── Completion checks ─────────────────────────────────────────────── */
@@ -158,12 +156,19 @@ export function computeConfig(
     if (g.kind === 'addons') {
       const s = sel?.kind === 'addons' ? (sel as AddonsSelection) : undefined;
       for (const item of (g as AddonsGroup).items) {
-        const on = !!s?.on[item.id];
+        const choice = s?.choices[item.id];
+        const on = choice === 'yes';
         if (on) optionsDelta += item.price;
+        const value =
+          choice === undefined
+            ? locale === 'he' ? 'לא נבחר' : 'Not selected'
+            : on
+            ? pick(item.title, locale)
+            : locale === 'he' ? 'לא' : 'No';
         summary.push({
           groupId: `${g.id}:${item.id}`,
           label: pick(item.category, locale),
-          value: on ? pick(item.title, locale) : locale === 'he' ? 'לא' : 'No',
+          value,
           priceDelta: on ? item.price : 0,
         });
       }

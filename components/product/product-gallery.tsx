@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart, Search, X } from 'lucide-react';
 import type { Locale } from '@/lib/i18n/routing';
 import { imageUrl } from '@/lib/storage';
@@ -23,6 +23,22 @@ export function ProductGallery({
   const gallery = images.length ? images : [''];
   const prev = () => setActive((i) => (i - 1 + gallery.length) % gallery.length);
   const next = () => setActive((i) => (i + 1) % gallery.length);
+
+  // Touch swipe (physical: swipe left → next, swipe right → prev)
+  const touchStartX = useRef<number | null>(null);
+  const touchDeltaX = useRef(0);
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchDeltaX.current = 0;
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (touchStartX.current !== null) touchDeltaX.current = e.touches[0].clientX - touchStartX.current;
+  };
+  const onTouchEnd = () => {
+    if (Math.abs(touchDeltaX.current) > 40) (touchDeltaX.current < 0 ? next : prev)();
+    touchStartX.current = null;
+    touchDeltaX.current = 0;
+  };
 
   // Arrows sit on logical start/end edges; flip the icon by locale so each points outward.
   const isRtl = locale === 'he';
@@ -47,7 +63,12 @@ export function ProductGallery({
   return (
     <div>
       {/* Main image */}
-      <div className="relative overflow-hidden rounded-2xl border border-sand-200 bg-white">
+      <div
+        className="relative touch-pan-y select-none overflow-hidden rounded-2xl border border-sand-200 bg-white"
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+      >
         {!!discountPct && (
           <div className="absolute start-4 top-4 z-10 rounded-md bg-clay px-2.5 py-1 text-xs font-bold text-white">
             -{discountPct}%
@@ -89,6 +110,23 @@ export function ProductGallery({
         >
           <Search className="h-4 w-4" />
         </button>
+
+        {/* Dots indicator */}
+        {gallery.length > 1 && (
+          <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1.5 shadow">
+            {gallery.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setActive(i)}
+                aria-label={locale === 'he' ? `תמונה ${i + 1}` : `Go to image ${i + 1}`}
+                className={`rounded-full transition-all ${
+                  active === i ? 'h-2 w-2 bg-clay' : 'h-1.5 w-1.5 bg-ink-muted/40 hover:bg-ink-muted/70'
+                }`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Thumbnails */}
@@ -118,12 +156,19 @@ export function ProductGallery({
           >
             <X className="h-5 w-5" />
           </button>
-          <img
-            src={imageUrl(gallery[active])}
-            alt={name}
-            className="max-h-[85vh] max-w-full rounded-lg object-contain"
+          <div
             onClick={(e) => e.stopPropagation()}
-          />
+            onTouchStart={onTouchStart}
+            onTouchMove={onTouchMove}
+            onTouchEnd={onTouchEnd}
+            className="touch-pan-y select-none"
+          >
+            <img
+              src={imageUrl(gallery[active])}
+              alt={name}
+              className="max-h-[85vh] max-w-full rounded-lg object-contain"
+            />
+          </div>
           {gallery.length > 1 && (
             <>
               <button

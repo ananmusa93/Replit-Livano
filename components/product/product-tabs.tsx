@@ -33,22 +33,31 @@ export function ProductTabs({ tabs, locale }: { tabs: ProductTab[]; locale: Loca
 
   return (
     <section className="mx-auto mt-12 max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap gap-x-8 gap-y-2 border-b border-sand-200">
-        {tabs.map((t) => {
-          const on = t.id === active.id;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setActiveId(t.id)}
-              className={`relative py-3 text-sm font-medium transition ${
-                on ? 'text-emerald-700' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              {pick(t.label, locale)}
-              {on && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-emerald-600" />}
-            </button>
-          );
-        })}
+      <div className="relative border-b border-sand-200">
+        <div className="no-scrollbar flex gap-8 overflow-x-auto scroll-smooth pb-px">
+          {tabs.map((t) => {
+            const on = t.id === active.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setActiveId(t.id)}
+                className={`flex-none whitespace-nowrap pb-4 font-serif text-base tracking-wide transition-colors ${
+                  on ? 'font-semibold text-ink' : 'font-medium text-ink-muted hover:text-ink'
+                }`}
+              >
+                <span className="relative">
+                  {pick(t.label, locale)}
+                  {on && <span className="absolute inset-x-0 -bottom-4 h-0.5 bg-clay" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div
+          className={`pointer-events-none absolute inset-y-0 w-12 from-sand-50 to-transparent ${
+            locale === 'he' ? 'left-0 bg-gradient-to-r' : 'right-0 bg-gradient-to-l'
+          }`}
+        />
       </div>
 
       <div className={`grid gap-8 py-8 ${active.showDimensions ? 'md:grid-cols-2' : ''}`}>

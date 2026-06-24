@@ -1,5 +1,8 @@
-import { Star } from 'lucide-react';
-import type { ProductReview, ReviewSummary } from '@/lib/configurator/types';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Star, ChevronDown, Pencil, X } from 'lucide-react';
+import type { ProductReview } from '@/lib/configurator/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { pick } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
@@ -16,76 +19,264 @@ function Stars({ value, size = 'h-4 w-4' }: { value: number; size?: string }) {
 }
 
 export function ProductReviews({
-  summary,
-  reviews,
+  reviews: initialReviews,
   locale,
 }: {
-  summary: ReviewSummary;
   reviews: ProductReview[];
   locale: Locale;
 }) {
-  const total = summary.total || 1;
+  const [reviews, setReviews] = useState<ProductReview[]>(initialReviews);
+  const [open, setOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+
+  // Open + scroll when the header rating link targets #reviews-section.
+  useEffect(() => {
+    const openIfHash = () => {
+      if (window.location.hash === '#reviews-section') setOpen(true);
+    };
+    openIfHash();
+    window.addEventListener('hashchange', openIfHash);
+    return () => window.removeEventListener('hashchange', openIfHash);
+  }, []);
+
+  const total = reviews.length;
+  const average = total ? reviews.reduce((s, r) => s + r.rating, 0) / total : 0;
+  const counts = [5, 4, 3, 2, 1].map((stars) => reviews.filter((r) => Math.round(r.rating) === stars).length);
+  const shown = showAll ? reviews : reviews.slice(0, 3);
 
   return (
-    <section>
-      <h3 className="mb-3 font-semibold text-ink">
-        {locale === 'he' ? `ביקורות (${summary.total})` : `Reviews (${summary.total})`}
-      </h3>
-
-      {/* Score + breakdown */}
-      <div className="grid grid-cols-[auto_1fr] gap-6">
-        <div>
-          <div className="text-5xl font-bold text-ink">{summary.average.toFixed(1)}</div>
-          <div className="mt-1">
-            <Stars value={summary.average} />
+    <section id="reviews-section" className="scroll-mt-6">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between rounded-xl border border-sand-200 bg-white px-4 py-3 text-start transition hover:bg-sand-100"
+      >
+        <div className="flex items-center gap-3">
+          <h3 className="font-semibold text-ink">{locale === 'he' ? `ביקורות (${total})` : `Reviews (${total})`}</h3>
+          <div className="flex items-center gap-1">
+            <Stars value={average} size="h-3.5 w-3.5" />
+            <span className="text-xs text-ink-muted">{average.toFixed(1)}</span>
           </div>
-          <p className="mt-1 text-xs text-ink-muted">
-            {locale === 'he' ? `מבוסס על ${summary.total} ביקורות` : `Based on ${summary.total} reviews`}
-          </p>
         </div>
-        <div className="space-y-1.5">
-          {summary.counts.map((count, idx) => {
-            const stars = 5 - idx;
-            return (
-              <div key={stars} className="flex items-center gap-3 text-xs">
-                <span className="flex w-6 items-center gap-0.5 text-ink-muted">
-                  {stars} <Star className="h-3 w-3 fill-ink-muted text-ink-muted" />
-                </span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-sand-100">
-                  <div className="h-full rounded-full bg-clay" style={{ width: `${(count / total) * 100}%` }} />
-                </div>
-                <span className="w-4 text-end text-ink-muted">{count}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+        <ChevronDown className={`h-5 w-5 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
 
-      {/* Review cards */}
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {reviews.map((r) => (
-          <div key={r.id} className="rounded-xl border border-sand-200 p-4">
-            <p className="font-semibold text-ink">{r.name}</p>
-            <div className="mt-1">
-              <Stars value={r.rating} size="h-3.5 w-3.5" />
+      {open && (
+        <div className="mt-4 space-y-6">
+          {/* Score + breakdown */}
+          <div className="grid grid-cols-[auto_1fr] gap-6">
+            <div>
+              <div className="text-5xl font-bold text-ink">{average.toFixed(1)}</div>
+              <div className="mt-1">
+                <Stars value={average} />
+              </div>
+              <p className="mt-1 text-xs text-ink-muted">
+                {locale === 'he' ? `מבוסס על ${total} ביקורות` : `Based on ${total} reviews`}
+              </p>
             </div>
-            <p className="mt-2 text-sm text-ink-muted">{pick(r.text, locale)}</p>
-            {!!r.images?.length && (
-              <div className="mt-3 flex gap-2">
-                {r.images.slice(0, 3).map((src, i) => (
-                  <img
-                    key={i}
-                    src={imageUrl(src)}
-                    alt=""
-                    className="h-10 w-10 rounded-md object-cover"
-                    loading="lazy"
-                  />
+            <div className="space-y-1.5">
+              {counts.map((count, idx) => {
+                const stars = 5 - idx;
+                return (
+                  <div key={stars} className="flex items-center gap-3 text-xs">
+                    <span className="flex w-6 items-center gap-0.5 text-ink-muted">
+                      {stars} <Star className="h-3 w-3 fill-ink-muted text-ink-muted" />
+                    </span>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-sand-100">
+                      <div className="h-full rounded-full bg-clay" style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
+                    </div>
+                    <span className="w-4 text-end text-ink-muted">{count}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Count + Add review */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-ink-muted">
+              {locale === 'he'
+                ? `מציג ${Math.min(showAll ? total : 3, total)} מתוך ${total} ביקורות`
+                : `Showing ${Math.min(showAll ? total : 3, total)} of ${total} reviews`}
+            </p>
+            <button
+              type="button"
+              onClick={() => setFormOpen(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-clay px-4 py-2 text-sm font-semibold text-white transition hover:bg-clay-dark"
+            >
+              <Pencil className="h-4 w-4" /> {locale === 'he' ? 'הוסף ביקורת' : 'Add Review'}
+            </button>
+          </div>
+
+          {/* Cards */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {shown.map((r) => (
+              <div key={r.id} className="rounded-xl border border-sand-200 p-4">
+                <p className="font-semibold text-ink">{r.name}</p>
+                {r.city && <p className="text-xs text-ink-muted">{r.city}</p>}
+                <div className="mt-1">
+                  <Stars value={r.rating} size="h-3.5 w-3.5" />
+                </div>
+                <p className="mt-2 text-sm text-ink-muted">{pick(r.text, locale)}</p>
+                {!!r.images?.length && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {r.images.map((m, i) => (
+                      <img key={i} src={imageUrl(m)} alt="" className="h-12 w-12 rounded object-cover" />
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {total > 3 && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowAll((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-xl border border-sand-200 px-5 py-2 text-sm font-semibold text-ink transition hover:bg-sand-100"
+              >
+                {showAll ? (locale === 'he' ? 'הצג פחות' : 'Show less') : locale === 'he' ? 'הצג עוד' : 'Show more'}
+                <ChevronDown className={`h-4 w-4 transition-transform ${showAll ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {formOpen && (
+        <ReviewForm
+          locale={locale}
+          onClose={() => setFormOpen(false)}
+          onSubmit={(r) => {
+            setReviews((prev) => [r, ...prev]);
+            setFormOpen(false);
+            setOpen(true);
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function ReviewForm({
+  locale,
+  onClose,
+  onSubmit,
+}: {
+  locale: Locale;
+  onClose: () => void;
+  onSubmit: (r: ProductReview) => void;
+}) {
+  const [name, setName] = useState('');
+  const [city, setCity] = useState('');
+  const [text, setText] = useState('');
+  const [media, setMedia] = useState<string[]>([]);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, []);
+
+  const onFiles = (files: FileList | null) => {
+    if (!files) return;
+    const urls = Array.from(files).slice(0, 5).map((f) => URL.createObjectURL(f));
+    setMedia((prev) => [...prev, ...urls].slice(0, 5));
+  };
+
+  const submit = () => {
+    if (!name.trim()) return setError(locale === 'he' ? 'יש להזין שם' : 'Name is required');
+    if (!city.trim()) return setError(locale === 'he' ? 'יש להזין עיר' : 'City is required');
+    if (!text.trim()) return setError(locale === 'he' ? 'יש לכתוב ביקורת' : 'Please write your review');
+    onSubmit({
+      id: `u-${name}-${text.length}-${media.length}`,
+      name: name.trim(),
+      city: city.trim(),
+      rating: 5,
+      text: { he: text.trim(), en: text.trim() },
+      images: media,
+    });
+  };
+
+  const inputClass =
+    'w-full rounded-xl border border-sand-300 bg-white px-4 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-clay';
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/70 p-3 backdrop-blur-sm sm:p-6" onClick={onClose}>
+      <div
+        className="flex max-h-[94vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-sand-200"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-sand-200 px-5 py-4">
+          <h3 className="text-lg font-bold text-ink">{locale === 'he' ? 'הוספת ביקורת' : 'Add a Review'}</h3>
+          <button
+            onClick={onClose}
+            aria-label={locale === 'he' ? 'סגור' : 'Close'}
+            className="grid h-9 w-9 place-items-center rounded-full border border-sand-200 text-ink-muted hover:bg-sand-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">
+              {locale === 'he' ? 'שם' : 'Name'} <span className="text-red-500">*</span>
+            </label>
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={inputClass} />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">
+              {locale === 'he' ? 'עיר' : 'City'} <span className="text-red-500">*</span>
+            </label>
+            <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={80} className={inputClass} />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">
+              {locale === 'he' ? 'הביקורת שלך' : 'Your Review'} <span className="text-red-500">*</span>
+            </label>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={1000} className={`resize-none ${inputClass}`} />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-ink">
+              {locale === 'he' ? 'העלאת תמונות או סרטונים' : 'Upload Pictures or Videos'}
+            </label>
+            <input
+              type="file"
+              accept="image/*,video/*"
+              multiple
+              onChange={(e) => onFiles(e.target.files)}
+              className="block w-full text-sm text-ink-muted file:me-3 file:rounded-lg file:border-0 file:bg-clay file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-clay-dark"
+            />
+            {media.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {media.map((m, i) => (
+                  <img key={i} src={m} alt="" className="h-14 w-14 rounded-lg object-cover ring-1 ring-sand-200" />
                 ))}
               </div>
             )}
           </div>
-        ))}
+          {error && <p className="text-sm font-medium text-red-500">{error}</p>}
+        </div>
+        <div className="flex justify-end gap-2 border-t border-sand-200 bg-sand-100/60 px-5 py-4">
+          <button
+            onClick={onClose}
+            className="rounded-xl border border-sand-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink hover:bg-sand-100"
+          >
+            {locale === 'he' ? 'ביטול' : 'Cancel'}
+          </button>
+          <button
+            onClick={submit}
+            className="rounded-xl bg-clay px-6 py-2.5 text-sm font-semibold text-white hover:bg-clay-dark"
+          >
+            {locale === 'he' ? 'שליחת ביקורת' : 'Submit Review'}
+          </button>
+        </div>
       </div>
-    </section>
+    </div>
   );
 }

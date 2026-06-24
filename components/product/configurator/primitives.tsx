@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import type { Locale } from '@/lib/i18n/routing';
 
-/** Rounded white card wrapper for each configurator section. */
+/** Rounded white card wrapper for non-collapsible sections (e.g. Notes). */
 export function SectionCard({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <div className={`rounded-2xl border border-sand-200 bg-white p-5 sm:p-6 ${className}`}>
@@ -11,14 +11,47 @@ export function SectionCard({ children, className = '' }: { children: ReactNode;
   );
 }
 
-/** Numbered step header: "1. Size *". */
-export function StepHeader({ n, title, required }: { n: number; title: string; required?: boolean }) {
+/** Numbered, collapsible configurator card with a collapsed summary line. */
+export function CollapsibleCard({
+  n,
+  title,
+  required,
+  summary,
+  open,
+  onToggle,
+  children,
+}: {
+  n: number;
+  title: string;
+  required?: boolean;
+  summary?: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
   return (
-    <div className="mb-4 flex items-center gap-2">
-      <h2 className="text-lg font-semibold text-ink">
-        <span className="me-1">{n}.</span> {title}
-      </h2>
-      {required && <span className="text-clay">*</span>}
+    <div className="rounded-2xl border border-sand-200 bg-white">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-start sm:px-6"
+      >
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-semibold text-ink">
+            <span className="me-1">{n}.</span>
+            {title}
+            {required && <span className="ms-1 text-clay">*</span>}
+          </h2>
+          {!open && summary && (
+            <p className="mt-1 truncate text-sm font-medium text-emerald-700">{summary}</p>
+          )}
+        </div>
+        <ChevronDown
+          className={`h-5 w-5 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      {open && <div className="px-5 pb-5 sm:px-6 sm:pb-6">{children}</div>}
     </div>
   );
 }
@@ -26,8 +59,8 @@ export function StepHeader({ n, title, required }: { n: number; title: string; r
 /** Green confirmation pill: "Selected Size: 180 × 200 cm (King)". */
 export function SelectedPill({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3">
-      <p className="text-sm text-ink">
+    <div className="flex items-center gap-3 rounded-xl bg-emerald-50 px-4 py-3">
+      <p className="min-w-0 flex-1 text-sm text-ink">
         <span className="font-semibold">{label}:</span>{' '}
         <span className="text-emerald-700">{value}</span>
       </p>
@@ -69,30 +102,34 @@ export function FancySelect({
   );
 }
 
-/** Yes / No toggle pair used by add-on rows. */
+/** Tri-state Yes / No toggle (undefined = not chosen yet). */
 export function YesNoToggle({
-  on,
+  value,
   onChange,
   locale,
+  yesLabel,
 }: {
-  on: boolean;
-  onChange: (on: boolean) => void;
+  value: 'yes' | 'no' | undefined;
+  onChange: (v: 'yes' | 'no') => void;
   locale: Locale;
+  yesLabel?: string;
 }) {
-  const yes = locale === 'he' ? 'כן' : 'Yes';
+  const isYes = value === 'yes';
+  const isNo = value === 'no';
+  const yes = isYes ? (locale === 'he' ? 'כן' : 'Yes') : yesLabel ?? (locale === 'he' ? 'כן' : 'Yes');
   const no = locale === 'he' ? 'לא' : 'No';
   return (
     <div className="flex gap-2">
       <button
         type="button"
-        onClick={() => onChange(true)}
-        className={`flex min-w-[80px] items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition ${
-          on
+        onClick={() => onChange('yes')}
+        className={`flex min-w-[88px] items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition ${
+          isYes
             ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
             : 'border-sand-200 bg-white text-ink hover:border-sand-400'
         }`}
       >
-        {on && (
+        {isYes && (
           <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-600 text-white">
             <Check className="h-3 w-3" strokeWidth={3} />
           </span>
@@ -101,9 +138,9 @@ export function YesNoToggle({
       </button>
       <button
         type="button"
-        onClick={() => onChange(false)}
+        onClick={() => onChange('no')}
         className={`flex min-w-[80px] items-center justify-center rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition ${
-          !on
+          isNo
             ? 'border-ink bg-white text-ink'
             : 'border-sand-200 bg-white text-ink hover:border-sand-400'
         }`}
