@@ -77,7 +77,7 @@ export function SizeSection({
             value={widthSelectValue}
             onChange={onWidth}
             options={widthOpts}
-            placeholder={locale === 'he' ? 'בחר רוחב' : 'Select width'}
+            placeholder={locale === 'he' ? 'בחר רוחב' : 'Choose width'}
           />
           {value.widthOther &&
             customInput(value.widthCm, (n) => onChange({ ...value, kind: 'size', widthOther: true, widthCm: n }), locale === 'he' ? 'הזן רוחב' : 'Enter width')}
@@ -88,7 +88,7 @@ export function SizeSection({
             value={lengthSelectValue}
             onChange={onLength}
             options={lengthOpts}
-            placeholder={locale === 'he' ? 'בחר אורך' : 'Select length'}
+            placeholder={locale === 'he' ? 'בחר אורך' : 'Choose length'}
           />
           {value.lengthOther &&
             customInput(value.lengthCm, (n) => onChange({ ...value, kind: 'size', lengthOther: true, lengthCm: n }), locale === 'he' ? 'הזן אורך' : 'Enter length')}

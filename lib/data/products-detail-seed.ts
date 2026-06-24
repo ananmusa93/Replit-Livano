@@ -44,7 +44,7 @@ const ASIA: FabricCatalog = {
     { code: '02', he: 'בז׳', en: 'Beige', hex: '#d8c4a8' },
     { code: '03', he: 'אפור בהיר', en: 'Light Grey', hex: '#c9c7c2' },
     { code: '04', he: 'בז׳ בהיר', en: 'Light Beige', hex: '#c9b89a' },
-    { code: '05', he: 'חול', en: 'Sand', hex: '#a98765', def: true },
+    { code: '05', he: 'חול', en: 'Sand', hex: '#a98765' },
     { code: '06', he: 'טאופ', en: 'Taupe', hex: '#8b6f54' },
     { code: '07', he: 'טאופ כהה', en: 'Dark Taupe', hex: '#6a513c' },
     { code: '08', he: 'אפור כהה', en: 'Dark Grey', hex: '#4f4d4b', oos: true },
@@ -164,12 +164,12 @@ export function defaultBedGroups(): ConfiguratorGroup[] {
         { cm: 120, priceDelta: 0 },
         { cm: 140, priceDelta: 600 },
         { cm: 160, priceDelta: 1100 },
-        { cm: 180, priceDelta: 1600, default: true },
+        { cm: 180, priceDelta: 1600 },
         { cm: 200, priceDelta: 2100 },
       ],
       lengths: [
         { cm: 190, priceDelta: 0 },
-        { cm: 200, priceDelta: 0, default: true },
+        { cm: 200, priceDelta: 0 },
         { cm: 210, priceDelta: 200 },
       ],
       nameRules: [
@@ -195,6 +195,7 @@ export function defaultBedGroups(): ConfiguratorGroup[] {
       id: 'addons',
       kind: 'addons',
       title: { he: 'תוספות', en: 'Add-ons' },
+      required: true,
       items: [
         {
           id: 'storage',

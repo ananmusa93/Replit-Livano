@@ -148,7 +148,7 @@ export default async function ProductPage({ params }: Props) {
         </div>
 
         {/* Gallery (+ social proof) + configurator */}
-        <div className="mx-auto mt-8 grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
+        <div className="mx-auto mt-6 grid max-w-7xl gap-5 px-4 sm:mt-8 sm:gap-8 sm:px-6 lg:grid-cols-2 lg:px-8">
           {/* Left: gallery, delivery, real homes, reviews */}
           <div className="space-y-6">
             <ProductGallery images={product.gallery} discountPct={product.discountPct} name={name} locale={locale} />

@@ -43,7 +43,7 @@ export function MattressModal({
           <button
             onClick={onClose}
             aria-label={locale === 'he' ? 'סגור' : 'Close'}
-            className="grid h-9 w-9 place-items-center rounded-full border border-sand-200 text-ink-muted hover:bg-sand-100"
+            className="grid h-9 w-9 place-items-center rounded-full border border-sand-200 text-ink-muted transition-all duration-200 hover:rotate-90 hover:bg-sand-100 active:scale-90"
           >
             <X className="h-4 w-4" />
           </button>
@@ -70,13 +70,13 @@ export function MattressModal({
         <div className="flex justify-end gap-2 border-t border-sand-200 bg-sand-100/60 px-5 py-4">
           <button
             onClick={onClose}
-            className="rounded-xl border border-sand-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink hover:bg-sand-100"
+            className="rounded-xl border border-sand-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink transition-all duration-200 hover:bg-sand-100 active:scale-[0.97]"
           >
             {locale === 'he' ? 'ביטול' : 'Cancel'}
           </button>
           <button
             onClick={onConfirm}
-            className="rounded-xl bg-clay px-6 py-2.5 text-sm font-semibold text-white hover:bg-clay-dark"
+            className="rounded-xl bg-clay px-6 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-clay-dark hover:shadow-md active:scale-[0.97]"
           >
             {locale === 'he' ? 'אישור מזרן' : 'Confirm Mattress'}
           </button>

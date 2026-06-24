@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { Minus, Plus, ShoppingCart, Zap, Headphones, MessageCircle, AlertCircle } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Zap, Headphones, MessageCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import type {
   ProductDetail,
   Selections,
@@ -27,7 +28,6 @@ import { MattressModal } from './configurator/mattress-modal';
 export function ProductConfigurator({ product, locale }: { product: ProductDetail; locale: Locale }) {
   const [selections, setSelections] = useState<Selections>(() => initSelections(product));
   const [quantity, setQuantity] = useState(1);
-  const [showErrors, setShowErrors] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
   // Collapsible state (all open initially)
@@ -55,19 +55,47 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
       : undefined;
   const mattressItem = addonsGroup?.items.find((it) => it.id === mattressItemId);
 
-  const handleOrder = () => {
-    if (!config.valid) {
-      setShowErrors(true);
-      topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
-    if (typeof window !== 'undefined') window.open(waLink, '_blank', 'noopener,noreferrer');
-  };
-
   const missingTitles = config.missingRequired
     .map((id) => product.groups.find((g) => g.id === id))
     .filter(Boolean)
     .map((g) => pick(g!.title, locale));
+
+  /** Validate required sections; on failure show a toast + open the missing cards. */
+  const validate = (): boolean => {
+    if (config.valid) return true;
+    setOpenSections((prev) => {
+      const next = { ...prev };
+      config.missingRequired.forEach((id) => {
+        next[id] = true;
+      });
+      return next;
+    });
+    toast.error(locale === 'he' ? 'יש להשלים שדות חובה' : 'Please complete required sections', {
+      description:
+        (locale === 'he' ? 'חסר: ' : 'Missing: ') + missingTitles.join(locale === 'he' ? '، ' : ', '),
+    });
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return false;
+  };
+
+  // Phase-1 order channel is WhatsApp (no cart/checkout yet); both CTAs start the order.
+  const openWhatsApp = () => {
+    if (typeof window !== 'undefined') window.open(waLink, '_blank', 'noopener,noreferrer');
+  };
+  const handleAddToCart = () => {
+    if (!validate()) return;
+    openWhatsApp();
+    toast.success(locale === 'he' ? 'התצורה נשמרה' : 'Configuration saved', {
+      description: locale === 'he' ? 'נפתח וואטסאפ לאישור ההזמנה.' : 'Opening WhatsApp to confirm your order.',
+    });
+  };
+  const handleBuyNow = () => {
+    if (!validate()) return;
+    openWhatsApp();
+    toast.success(locale === 'he' ? 'מעבר להזמנה' : 'Proceeding to order', {
+      description: locale === 'he' ? 'נפתח וואטסאפ לאישור ההזמנה.' : 'Opening WhatsApp to confirm your order.',
+    });
+  };
 
   // ── Collapsed summaries ──
   const summaryFor = (groupId: string): string | undefined => {
@@ -147,7 +175,7 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
     if (g.kind === 'addons' && sel?.kind === 'addons') {
       step += 1;
       return (
-        <CollapsibleCard key={g.id} n={step} title={pick(g.title, locale)} open={isOpen(g.id)} onToggle={() => toggle(g.id)} summary={summaryFor(g.id)}>
+        <CollapsibleCard key={g.id} n={step} title={pick(g.title, locale)} required={g.required} open={isOpen(g.id)} onToggle={() => toggle(g.id)} summary={summaryFor(g.id)}>
           <AddonsSection group={g} value={sel} onChange={(v) => setSel(g.id, v)} onPicker={(itemId) => setMattressItemId(itemId)} locale={locale} />
         </CollapsibleCard>
       );
@@ -159,16 +187,8 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
   });
 
   return (
-    <div ref={topRef} className="min-w-0 space-y-5">
+    <div ref={topRef} className="min-w-0 space-y-4 sm:space-y-5">
       {cards}
-
-      {/* Validation notice */}
-      {showErrors && missingTitles.length > 0 && (
-        <div className="flex items-start gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{(locale === 'he' ? 'יש להשלים: ' : 'Please complete: ') + missingTitles.join(', ')}</span>
-        </div>
-      )}
 
       {/* Summary */}
       <SummaryBox
@@ -200,7 +220,7 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
             type="button"
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
             aria-label={locale === 'he' ? 'הפחת כמות' : 'Decrease quantity'}
-            className="grid h-9 w-9 place-items-center rounded-full border border-sand-400 bg-sand-50 text-ink transition hover:border-clay hover:text-clay"
+            className="grid h-9 w-9 place-items-center rounded-full border border-sand-400 bg-sand-50 text-ink transition-all duration-150 hover:border-clay hover:text-clay active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-1"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -209,15 +229,15 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
             type="button"
             onClick={() => setQuantity((q) => q + 1)}
             aria-label={locale === 'he' ? 'הוסף כמות' : 'Increase quantity'}
-            className="grid h-9 w-9 place-items-center rounded-full border border-sand-400 bg-sand-50 text-ink transition hover:border-clay hover:text-clay"
+            className="grid h-9 w-9 place-items-center rounded-full border border-sand-400 bg-sand-50 text-ink transition-all duration-150 hover:border-clay hover:text-clay active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-1"
           >
             <Plus className="h-4 w-4" />
           </button>
         </div>
 
         <button
-          onClick={handleOrder}
-          className="flex flex-col items-center justify-center rounded-xl border-2 border-clay bg-white px-4 py-3 text-clay transition hover:bg-clay/10"
+          onClick={handleAddToCart}
+          className="flex flex-col items-center justify-center rounded-xl border-2 border-clay bg-white px-4 py-3 text-clay transition-all duration-200 hover:-translate-y-0.5 hover:bg-clay/10 hover:shadow-md active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
         >
           <span className="flex items-center gap-2 text-sm font-bold">
             <ShoppingCart className="h-4 w-4" /> {locale === 'he' ? 'הוסף לסל' : 'Add to Cart'}
@@ -226,8 +246,8 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
         </button>
 
         <button
-          onClick={handleOrder}
-          className="flex flex-col items-center justify-center rounded-xl bg-clay px-4 py-3 text-white transition hover:bg-clay-dark"
+          onClick={handleBuyNow}
+          className="flex flex-col items-center justify-center rounded-xl bg-clay px-4 py-3 text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-clay-dark hover:shadow-md active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
         >
           <span className="flex items-center gap-2 text-sm font-bold">
             <Zap className="h-4 w-4 fill-white" /> {locale === 'he' ? 'קנה עכשיו' : 'Buy Now'}
@@ -241,7 +261,7 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
         href={waLink}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex w-full items-center gap-3 rounded-xl bg-[#25D366] px-5 py-4 text-start text-white transition hover:opacity-95"
+        className="flex w-full items-center gap-3 rounded-xl bg-[#25D366] px-5 py-4 text-start text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:brightness-105 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2"
       >
         <MessageCircle className="h-6 w-6 shrink-0" />
         <div className="text-sm">

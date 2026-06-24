@@ -104,8 +104,12 @@ export function isGroupComplete(group: ConfiguratorGroup, sel: Selections[string
       return sel?.kind === 'size' && !!sel.widthCm && !!sel.lengthCm;
     case 'fabric':
       return sel?.kind === 'fabric' && !!sel.catalogId && !!sel.colorId;
+    case 'addons':
+      // A required add-ons group needs every item answered (Yes or No).
+      if (!group.required) return true;
+      return sel?.kind === 'addons' && group.items.every((it) => sel.choices[it.id] !== undefined);
     default:
-      return true; // add-ons + notes are never "required"
+      return true; // notes are never "required"
   }
 }
 
@@ -136,7 +140,7 @@ export function computeConfig(
       summary.push({
         groupId: g.id,
         label: pick(g.title, locale),
-        value: label ?? (locale === 'he' ? '—' : '—'),
+        value: label ?? (locale === 'he' ? 'לא נבחר' : 'Not selected'),
         priceDelta: delta,
       });
       if (g.required && !isGroupComplete(g, sel)) missingRequired.push(g.id);
@@ -152,7 +156,7 @@ export function computeConfig(
       summary.push({
         groupId: g.id,
         label: pick(g.title, locale),
-        value: label ?? (locale === 'he' ? '—' : '—'),
+        value: label ?? (locale === 'he' ? 'לא נבחר' : 'Not selected'),
         priceDelta: delta,
       });
       if (g.required && !isGroupComplete(g, sel)) missingRequired.push(g.id);
@@ -177,6 +181,7 @@ export function computeConfig(
           priceDelta: on ? item.price : 0,
         });
       }
+      if (g.required && !isGroupComplete(g, sel)) missingRequired.push(g.id);
     }
   }
 

@@ -27,9 +27,10 @@ export function RealHomes({ images, locale }: { images: string[]; locale: Locale
           href={siteConfig.social.instagram}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+          className="group/va flex items-center gap-1 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
         >
-          {locale === 'he' ? 'הצג הכל' : 'View all'} <ViewAllIcon className="h-4 w-4" />
+          {locale === 'he' ? 'הצג הכל' : 'View all'}{' '}
+          <ViewAllIcon className="h-4 w-4 transition-transform duration-200 group-hover/va:translate-x-0.5 rtl:group-hover/va:-translate-x-0.5" />
         </a>
       </div>
 
@@ -52,7 +53,7 @@ export function RealHomes({ images, locale }: { images: string[]; locale: Locale
               key={i}
               onClick={() => setPage(i)}
               aria-label={locale === 'he' ? `עמוד ${i + 1}` : `Page ${i + 1}`}
-              className={`h-1.5 rounded-full transition-all ${i === page ? 'w-4 bg-emerald-600' : 'w-1.5 bg-sand-300'}`}
+              className={`h-1.5 rounded-full transition-all duration-200 active:scale-90 ${i === page ? 'w-4 bg-emerald-600' : 'w-1.5 bg-sand-300 hover:bg-sand-400'}`}
             />
           ))}
         </div>

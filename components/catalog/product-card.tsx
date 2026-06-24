@@ -21,7 +21,7 @@ export function ProductCard({
   const final = salePrice(product.basePrice, product.discountPct);
 
   return (
-    <div className="group flex flex-col overflow-hidden rounded-2xl border border-sand-300 bg-white transition-shadow hover:shadow-lg">
+    <div className="group flex flex-col overflow-hidden rounded-2xl border border-sand-300 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-clay/30 hover:shadow-lg">
       <div className="relative aspect-square overflow-hidden bg-sand-100">
         <Link href={`/product/${product.slug}`} aria-label={name}>
           <Image
@@ -40,7 +40,7 @@ export function ProductCard({
         <button
           type="button"
           aria-label={labels.addToCart}
-          className="absolute start-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-ink shadow-sm transition-colors hover:text-clay"
+          className="absolute start-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-ink shadow-sm transition-all duration-200 hover:scale-110 hover:text-clay active:scale-95"
         >
           <Heart size={16} />
         </button>
@@ -49,7 +49,7 @@ export function ProductCard({
       <div className="flex flex-1 flex-col gap-2 p-4 text-center">
         <Link
           href={`/product/${product.slug}`}
-          className="line-clamp-1 font-medium text-ink hover:text-clay"
+          className="line-clamp-1 font-medium text-ink transition-colors hover:text-clay"
         >
           {name}
         </Link>
@@ -66,7 +66,7 @@ export function ProductCard({
         </div>
         <button
           type="button"
-          className="mt-auto w-full rounded-full bg-clay px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-clay-dark"
+          className="mt-auto w-full rounded-full bg-clay px-4 py-2.5 text-sm font-medium text-white transition-all duration-200 hover:bg-clay-dark hover:shadow-md hover:shadow-clay/20 active:scale-[0.97]"
         >
           {labels.addToCart}
         </button>

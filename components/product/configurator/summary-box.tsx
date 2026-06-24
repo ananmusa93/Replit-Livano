@@ -25,14 +25,14 @@ export function SummaryBox({
   onEdit?: () => void;
 }) {
   return (
-    <div className="rounded-2xl bg-emerald-50 p-5">
+    <div className="rounded-2xl bg-emerald-50 p-4 sm:p-5">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-bold text-ink">{locale === 'he' ? 'סיכום' : 'Summary'}</h3>
         {onEdit && (
           <button
             type="button"
             onClick={onEdit}
-            className="flex items-center gap-1 text-sm font-medium text-ink hover:text-emerald-700"
+            className="flex items-center gap-1 text-sm font-medium text-ink transition-colors hover:text-emerald-700"
           >
             {locale === 'he' ? 'עריכה' : 'Edit'} <Pencil className="h-3.5 w-3.5" />
           </button>

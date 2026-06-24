@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { Heebo, Frank_Ruhl_Libre } from 'next/font/google';
 import { routing, localeDir, type Locale } from '@/lib/i18n/routing';
+import { Toaster } from 'sonner';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { WhatsAppFab } from '@/components/layout/whatsapp-fab';
@@ -68,6 +69,7 @@ export default async function LocaleLayout({
           <main>{children}</main>
           <Footer />
           <WhatsAppFab />
+          <Toaster position="top-center" richColors dir={dir} toastOptions={{ style: { fontFamily: 'var(--font-heebo)' } }} />
         </NextIntlClientProvider>
       </body>
     </html>

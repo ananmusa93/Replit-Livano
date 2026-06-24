@@ -5,7 +5,7 @@ import type { Locale } from '@/lib/i18n/routing';
 /** Rounded white card wrapper for non-collapsible sections (e.g. Notes). */
 export function SectionCard({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-2xl border border-sand-200 bg-white p-5 sm:p-6 ${className}`}>
+    <div className={`rounded-2xl border border-sand-200 bg-white p-4 sm:p-6 ${className}`}>
       {children}
     </div>
   );
@@ -30,15 +30,15 @@ export function CollapsibleCard({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-sand-200 bg-white">
+    <div className="overflow-hidden rounded-2xl border border-sand-200 bg-white transition-shadow hover:shadow-sm">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-start sm:px-6"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start transition-colors hover:bg-sand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clay sm:px-6 sm:py-4"
       >
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold text-ink">
+          <h2 className="text-base font-semibold text-ink sm:text-lg">
             <span className="me-1">{n}.</span>
             {title}
             {required && <span className="ms-1 text-clay">*</span>}
@@ -48,10 +48,10 @@ export function CollapsibleCard({
           )}
         </div>
         <ChevronDown
-          className={`h-5 w-5 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-5 w-5 shrink-0 text-ink-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      {open && <div className="px-5 pb-5 sm:px-6 sm:pb-6">{children}</div>}
+      {open && <div className="px-4 pb-4 sm:px-6 sm:pb-6">{children}</div>}
     </div>
   );
 }
@@ -83,14 +83,21 @@ export function FancySelect({
   options: { value: string; label: string }[];
   placeholder?: string;
 }) {
+  const isEmpty = value === '';
   return (
     <div className="relative">
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full appearance-none rounded-xl border border-sand-300 bg-white px-4 py-3 pe-10 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-clay"
+        className={`w-full cursor-pointer appearance-none rounded-xl border border-sand-300 bg-white px-4 py-3 pe-10 text-sm font-medium transition-colors hover:border-sand-400 focus:outline-none focus:ring-2 focus:ring-clay ${
+          isEmpty ? 'text-ink-muted' : 'text-ink'
+        }`}
       >
-        {placeholder && <option value="">{placeholder}</option>}
+        {placeholder && (
+          <option value="" disabled hidden>
+            {placeholder}
+          </option>
+        )}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -123,10 +130,10 @@ export function YesNoToggle({
       <button
         type="button"
         onClick={() => onChange('yes')}
-        className={`flex min-w-[88px] items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition ${
+        className={`flex min-w-[88px] items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 ${
           isYes
-            ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
-            : 'border-sand-200 bg-white text-ink hover:border-sand-400'
+            ? 'border-emerald-600 bg-emerald-50 text-emerald-700 shadow-sm'
+            : 'border-sand-200 bg-white text-ink hover:border-emerald-600/40 hover:bg-emerald-50/40'
         }`}
       >
         {isYes && (
@@ -139,10 +146,10 @@ export function YesNoToggle({
       <button
         type="button"
         onClick={() => onChange('no')}
-        className={`flex min-w-[80px] items-center justify-center rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition ${
+        className={`flex min-w-[80px] items-center justify-center rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 ${
           isNo
-            ? 'border-ink bg-white text-ink'
-            : 'border-sand-200 bg-white text-ink hover:border-sand-400'
+            ? 'border-ink bg-white text-ink shadow-sm'
+            : 'border-sand-200 bg-white text-ink hover:border-ink/40 hover:bg-sand-100'
         }`}
       >
         {no}

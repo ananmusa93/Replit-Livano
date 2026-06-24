@@ -71,62 +71,62 @@ export function ProductGallery({
         onTouchEnd={onTouchEnd}
       >
         {!!discountPct && (
-          <div className="absolute start-4 top-4 z-10 rounded-md bg-clay px-2.5 py-1 text-xs font-bold text-white">
+          <div className="absolute start-3 top-3 z-10 rounded-md bg-clay px-2.5 py-1 text-xs font-bold text-white sm:start-4 sm:top-4">
             -{discountPct}%
           </div>
         )}
         <button
           onClick={() => setLiked((v) => !v)}
-          className="absolute end-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm transition hover:scale-105"
+          className="absolute end-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full bg-white shadow-sm transition-transform duration-150 hover:scale-110 active:scale-95 sm:end-4 sm:top-4 sm:h-10 sm:w-10"
           aria-label={locale === 'he' ? 'שמור' : 'Save'}
         >
-          <Heart className={`h-5 w-5 ${liked ? 'fill-clay text-clay' : 'text-ink'}`} />
+          <Heart className={`h-4 w-4 transition-colors sm:h-5 sm:w-5 ${liked ? 'fill-clay text-clay' : 'text-ink'}`} />
         </button>
 
         {activeSrc ? (
-          <img src={activeSrc} alt={name} className="aspect-[4/3] w-full object-cover" />
+          <img src={activeSrc} alt={name} className="aspect-[4/5] w-full object-cover sm:aspect-[4/3]" />
         ) : (
-          <div className="aspect-[4/3] w-full bg-sand-100" />
+          <div className="aspect-[4/5] w-full bg-sand-100 sm:aspect-[4/3]" />
         )}
 
         {gallery.length > 1 && (
           <>
             <button
               onClick={prev}
-              className="absolute start-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow hover:bg-white"
+              className="absolute start-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow transition-all duration-150 hover:scale-110 hover:bg-white active:scale-95 sm:start-3 sm:h-9 sm:w-9"
               aria-label={locale === 'he' ? 'הקודם' : 'Previous'}
             >
-              <PrevIcon className="h-5 w-5" />
+              <PrevIcon className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
             <button
               onClick={next}
-              className="absolute end-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow hover:bg-white"
+              className="absolute end-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow transition-all duration-150 hover:scale-110 hover:bg-white active:scale-95 sm:end-3 sm:h-9 sm:w-9"
               aria-label={locale === 'he' ? 'הבא' : 'Next'}
             >
-              <NextIcon className="h-5 w-5" />
+              <NextIcon className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
           </>
         )}
 
         <button
           onClick={() => setZoom(true)}
-          className="absolute bottom-4 start-4 grid h-9 w-9 place-items-center rounded-full bg-white/90 shadow hover:bg-white"
+          className="absolute bottom-3 start-3 grid h-7 w-7 place-items-center rounded-full bg-white/90 shadow transition-all duration-150 hover:scale-110 hover:bg-white active:scale-95 sm:bottom-4 sm:start-4 sm:h-9 sm:w-9"
           aria-label={locale === 'he' ? 'הגדל' : 'Zoom'}
         >
-          <Search className="h-4 w-4" />
+          <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         </button>
 
-        {/* Dots indicator */}
+        {/* Dots indicator (over image, no pill) */}
         {gallery.length > 1 && (
-          <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1.5 shadow">
+          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.35))] sm:bottom-4">
             {gallery.map((_, i) => (
               <button
                 key={i}
                 type="button"
                 onClick={() => setActive(i)}
                 aria-label={locale === 'he' ? `תמונה ${i + 1}` : `Go to image ${i + 1}`}
-                className={`rounded-full transition-all ${
-                  active === i ? 'h-2 w-2 bg-clay' : 'h-1.5 w-1.5 bg-ink-muted/40 hover:bg-ink-muted/70'
+                className={`h-2.5 w-2.5 rounded-full transition-all duration-200 ${
+                  active === i ? 'scale-100 bg-clay' : 'border border-white/90 bg-transparent hover:border-white'
                 }`}
               />
             ))}
@@ -136,13 +136,14 @@ export function ProductGallery({
 
       {/* Thumbnails */}
       {gallery.length > 1 && (
-        <div className="mt-3 grid grid-cols-5 gap-3">
+        <div className="mt-2 grid grid-cols-5 gap-2 sm:mt-3 sm:gap-3">
           {gallery.map((src, i) => (
             <button
               key={i}
               onClick={() => setActive(i)}
-              className={`overflow-hidden rounded-xl border-2 transition ${
-                active === i ? 'border-clay' : 'border-sand-200 hover:border-sand-400'
+              aria-label={locale === 'he' ? `תמונה ${i + 1}` : `Image ${i + 1}`}
+              className={`overflow-hidden rounded-xl border-2 transition-all duration-150 hover:opacity-90 active:scale-95 ${
+                active === i ? 'border-clay' : 'border-sand-200 hover:border-clay/40'
               }`}
             >
               <img src={imageUrl(src)} alt="" className="aspect-square w-full object-cover" loading="lazy" />
@@ -156,7 +157,7 @@ export function ProductGallery({
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4" onClick={() => setZoom(false)}>
           <button
             onClick={() => setZoom(false)}
-            className="absolute end-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+            className="absolute end-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-95"
             aria-label={locale === 'he' ? 'סגור' : 'Close'}
           >
             <X className="h-5 w-5" />
@@ -180,17 +181,17 @@ export function ProductGallery({
             <>
               <button
                 onClick={(e) => { e.stopPropagation(); prev(); }}
-                className="absolute start-4 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+                className="absolute start-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-95 sm:start-4 sm:h-11 sm:w-11"
                 aria-label={locale === 'he' ? 'הקודם' : 'Previous'}
               >
-                <PrevIcon className="h-6 w-6" />
+                <PrevIcon className="h-5 w-5 sm:h-6 sm:w-6" />
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); next(); }}
-                className="absolute end-4 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+                className="absolute end-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-95 sm:end-4 sm:h-11 sm:w-11"
                 aria-label={locale === 'he' ? 'הבא' : 'Next'}
               >
-                <NextIcon className="h-6 w-6" />
+                <NextIcon className="h-5 w-5 sm:h-6 sm:w-6" />
               </button>
             </>
           )}

@@ -16,7 +16,6 @@ export function FabricSection({
   locale: Locale;
 }) {
   const label = fabricLabel(group, value, locale);
-  const activeCatalogId = value.catalogId ?? group.catalogs[0]?.id;
 
   return (
     <>
@@ -25,16 +24,16 @@ export function FabricSection({
 
       <div className="flex flex-wrap gap-2">
         {group.catalogs.map((c) => {
-          const active = c.id === activeCatalogId;
+          const active = c.id === value.catalogId;
           return (
             <button
               key={c.id}
               type="button"
               onClick={() => onOpenCatalog(c.id)}
-              className={`rounded-xl border px-5 py-2.5 text-sm font-medium transition ${
+              className={`rounded-xl border px-5 py-2.5 text-sm font-medium transition-all duration-200 active:scale-[0.97] ${
                 active
-                  ? 'border-clay bg-clay/10 text-clay-dark'
-                  : 'border-sand-200 bg-sand-100 text-ink hover:border-sand-400'
+                  ? 'border-clay bg-clay/10 text-clay-dark shadow-sm'
+                  : 'border-sand-200 bg-sand-100 text-ink hover:border-clay/40 hover:bg-sand-200'
               }`}
             >
               {pick(c.name, locale)}
@@ -43,13 +42,15 @@ export function FabricSection({
         })}
       </div>
 
-      <button
-        type="button"
-        onClick={() => onOpenCatalog(activeCatalogId)}
-        className="mt-3 text-sm font-semibold text-clay hover:underline"
-      >
-        {locale === 'he' ? 'צפה בקטלוג המלא ←' : 'View Full Catalog →'}
-      </button>
+      {value.catalogId && (
+        <button
+          type="button"
+          onClick={() => onOpenCatalog(value.catalogId!)}
+          className="mt-3 text-sm font-semibold text-clay transition-colors hover:text-clay-dark hover:underline"
+        >
+          {locale === 'he' ? 'צפה בקטלוג המלא ←' : 'View Full Catalog →'}
+        </button>
+      )}
 
       {label && (
         <div className="mt-4">
