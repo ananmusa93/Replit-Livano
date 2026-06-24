@@ -49,6 +49,7 @@ export const footerNav = {
       { label: { he: 'אחריות', en: 'Warranty' }, href: '/warranty' },
       { label: { he: 'מדיניות החזרים', en: 'Returns' }, href: '/returns' },
       { label: { he: 'מדיניות פרטיות', en: 'Privacy' }, href: '/privacy' },
+      { label: { he: 'תקנון ותנאי שימוש', en: 'Terms' }, href: '/terms' },
     ],
   },
 };

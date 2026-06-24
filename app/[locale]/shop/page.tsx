@@ -1,8 +1,14 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { setRequestLocale } from 'next-intl/server';
 import type { Locale } from '@/lib/i18n/routing';
+import { Link } from '@/lib/i18n/navigation';
 import { getProductsCatalog } from '@/lib/server/catalog';
+import { getCategories, getCollections } from '@/lib/server/home';
+import { pick } from '@/lib/utils';
+import { imageUrl } from '@/lib/storage';
 import { CategoryHero } from '@/components/catalog/category-hero';
+import { CategoryCard } from '@/components/catalog/category-card';
 import { CatalogToolbar } from '@/components/catalog/catalog-toolbar';
 import { FilterSidebar } from '@/components/catalog/filter-sidebar';
 import { FilterDrawer } from '@/components/catalog/filter-drawer';
@@ -36,6 +42,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
   const { products, total } = await getProductsCatalog(null, {
     sort, q, promo, minPrice, maxPrice, page, limit: LIMIT,
   });
+  const [categories, collections] = await Promise.all([getCategories(), getCollections()]);
 
   const tShared = {
     showing: isRtl ? 'מציג' : 'Showing',
@@ -84,7 +91,60 @@ export default async function ShopPage({ params, searchParams }: Props) {
     <>
       <CategoryHero category={null} locale={params.locale} t={tHero} />
 
+      {/* Shop by Category */}
+      <section className="border-b border-sand-200 py-12">
+        <div className="mx-auto max-w-screen-xl px-4">
+          <h2 className="mb-6 font-serif text-2xl text-ink sm:text-3xl">
+            {isRtl ? 'קנו לפי קטגוריה' : 'Shop by Category'}
+          </h2>
+          <div className="grid grid-cols-3 gap-5 sm:grid-cols-4 lg:grid-cols-6">
+            {categories.slice(0, 6).map((c) => (
+              <CategoryCard
+                key={c.id}
+                category={c}
+                locale={params.locale}
+                productsLabel={isRtl ? 'מוצרים' : 'products'}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Featured Collections */}
+      <section className="py-12">
+        <div className="mx-auto max-w-screen-xl px-4">
+          <h2 className="mb-6 font-serif text-2xl text-ink sm:text-3xl">
+            {isRtl ? 'קולקציות נבחרות' : 'Featured Collections'}
+          </h2>
+          <div className="grid gap-5 sm:grid-cols-3">
+            {collections.map((col) => (
+              <Link
+                key={col.id}
+                href="/shop"
+                className="group relative block aspect-[3/2] overflow-hidden rounded-2xl border border-sand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
+              >
+                <Image
+                  src={imageUrl(col.image)}
+                  alt={pick(col.title, params.locale)}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-ink/30 transition-colors duration-300 group-hover:bg-ink/45" />
+                <div className="absolute inset-0 flex items-end p-5">
+                  <h3 className="font-serif text-xl text-white">{pick(col.title, params.locale)}</h3>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <div className="mx-auto max-w-screen-xl px-4 py-8">
+        <h2 className="mb-6 font-serif text-2xl text-ink sm:text-3xl">
+          {isRtl ? 'כל המוצרים' : 'All Products'}
+        </h2>
+
         <div className="flex items-center gap-3 mb-2 lg:hidden">
           <FilterDrawer promo={promo} minPrice={minPrice} maxPrice={maxPrice} isRtl={isRtl} t={tFilter} />
           <div className="flex-1">
