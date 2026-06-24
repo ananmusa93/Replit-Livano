@@ -31,7 +31,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${name} | Livano Home`,
     description: pick(product.description, params.locale).slice(0, 160),
-    alternates: { canonical: `/product/${params.slug}` },
+    alternates: {
+      canonical: params.locale === 'he' ? `/product/${params.slug}` : `/en/product/${params.slug}`,
+      languages: { he: `/product/${params.slug}`, en: `/en/product/${params.slug}` },
+    },
     openGraph: {
       title: name,
       description: pick(product.description, params.locale).slice(0, 160),

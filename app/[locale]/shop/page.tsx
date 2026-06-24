@@ -5,6 +5,7 @@ import type { Locale } from '@/lib/i18n/routing';
 import { Link } from '@/lib/i18n/navigation';
 import { getProductsCatalog } from '@/lib/server/catalog';
 import { getCategories, getCollections } from '@/lib/server/home';
+import { pageMetadata } from '@/lib/server/pages';
 import { pick } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
 import { CategoryHero } from '@/components/catalog/category-hero';
@@ -22,10 +23,19 @@ interface Props {
   searchParams: { q?: string; sort?: string; view?: string; promo?: string; minPrice?: string; maxPrice?: string; page?: string };
 }
 
-export const metadata: Metadata = {
-  title: 'החנות | Livano Home',
-  alternates: { languages: { he: '/shop', en: '/en/shop' } },
-};
+export async function generateMetadata({ params }: { params: { locale: Locale } }): Promise<Metadata> {
+  return pageMetadata(
+    {
+      title: { he: 'החנות', en: 'Shop' },
+      description: {
+        he: 'כל הקולקציה של ליבאנו הום — ספות, מיטות, שולחנות ועוד, בהתאמה אישית.',
+        en: 'The full Livano Home collection — sofas, beds, tables and more, made to order.',
+      },
+    },
+    params.locale,
+    'shop',
+  );
+}
 
 export default async function ShopPage({ params, searchParams }: Props) {
   setRequestLocale(params.locale);

@@ -1,6 +1,31 @@
+import type { Metadata } from 'next';
 import * as pages from '@/lib/data/pages';
 import * as seed from '@/lib/data/seed';
 import type { BlogPost } from '@/lib/supabase/types';
+import type { PageSEO } from '@/lib/data/pages';
+import type { Locale } from '@/lib/i18n/routing';
+import { pick } from '@/lib/utils';
+import { imageUrl } from '@/lib/storage';
+
+/**
+ * Shared metadata builder for secondary pages: bilingual title/description,
+ * LOCALE-AWARE canonical (he → /slug, en → /en/slug), hreflang map and OG.
+ * `slug` is the path without a leading slash, e.g. 'about' or `blog/${s}`.
+ */
+export function pageMetadata(seo: PageSEO, locale: Locale, slug: string): Metadata {
+  const canonical = locale === 'he' ? `/${slug}` : `/en/${slug}`;
+  return {
+    title: pick(seo.title, locale),
+    description: pick(seo.description, locale),
+    alternates: { canonical, languages: { he: `/${slug}`, en: `/en/${slug}` } },
+    openGraph: {
+      title: pick(seo.title, locale),
+      description: pick(seo.description, locale),
+      type: 'website',
+      images: seo.ogImage ? [imageUrl(seo.ogImage)] : undefined,
+    },
+  };
+}
 
 /**
  * Data-access seam for the secondary (content) pages. Seed-driven now; swap the

@@ -22,10 +22,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = await getCategoryBySlug(params.category);
   if (!category) return { title: 'Shop' };
   const name = pick(category.name, params.locale);
+  const he = params.locale === 'he';
+  const description = he
+    ? `גלו את קולקציית ${name} של ליבאנו הום.`
+    : `Explore our ${name} collection at Livano Home.`;
   return {
-    title: `${name} | Livano Home`,
-    description: `Explore our ${name.toLowerCase()} collection`,
-    alternates: { canonical: `/shop/${params.category}` },
+    title: name,
+    description,
+    alternates: {
+      canonical: he ? `/shop/${params.category}` : `/en/shop/${params.category}`,
+      languages: { he: `/shop/${params.category}`, en: `/en/shop/${params.category}` },
+    },
+    openGraph: { title: name, description, type: 'website' },
   };
 }
 

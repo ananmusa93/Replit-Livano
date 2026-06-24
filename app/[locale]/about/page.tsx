@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { setRequestLocale } from 'next-intl/server';
 import type { Locale } from '@/lib/i18n/routing';
-import { getAboutPage } from '@/lib/server/pages';
+import { getAboutPage, pageMetadata } from '@/lib/server/pages';
 import { pick } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
 import { Container } from '@/components/ui/container';
@@ -17,16 +17,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { seo } = await getAboutPage();
-  return {
-    title: pick(seo.title, params.locale),
-    description: pick(seo.description, params.locale),
-    alternates: { canonical: '/about', languages: { he: '/about', en: '/en/about' } },
-    openGraph: {
-      title: pick(seo.title, params.locale),
-      description: pick(seo.description, params.locale),
-      type: 'website',
-    },
-  };
+  return pageMetadata(seo, params.locale, 'about');
 }
 
 export default async function AboutPage({ params }: Props) {

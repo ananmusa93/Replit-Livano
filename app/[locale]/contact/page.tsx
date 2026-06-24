@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import type { Locale } from '@/lib/i18n/routing';
-import { getContactPage } from '@/lib/server/pages';
+import { getContactPage, pageMetadata } from '@/lib/server/pages';
 import { pick } from '@/lib/utils';
 import { Container } from '@/components/ui/container';
 import { PageHero } from '@/components/pages/page-hero';
@@ -15,16 +15,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { seo } = await getContactPage();
-  return {
-    title: pick(seo.title, params.locale),
-    description: pick(seo.description, params.locale),
-    alternates: { canonical: '/contact', languages: { he: '/contact', en: '/en/contact' } },
-    openGraph: {
-      title: pick(seo.title, params.locale),
-      description: pick(seo.description, params.locale),
-      type: 'website',
-    },
-  };
+  return pageMetadata(seo, params.locale, 'contact');
 }
 
 export default async function ContactPage({ params }: Props) {

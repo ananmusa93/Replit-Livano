@@ -25,7 +25,7 @@ export const mainNav: { label: LocalizedText; href: string }[] = [
   { label: { he: 'לקנות', en: 'Shop' }, href: '/shop' },
   { label: { he: 'חדרים', en: 'Rooms' }, href: '/rooms' },
   { label: { he: 'אודותינו', en: 'About' }, href: '/about' },
-  { label: { he: 'מגע', en: 'Contact' }, href: '/contact' },
+  { label: { he: 'צור קשר', en: 'Contact' }, href: '/contact' },
   { label: { he: 'עקוב אחר ההזמנה', en: 'Track order' }, href: '/track' },
 ];
 

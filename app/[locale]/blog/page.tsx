@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { setRequestLocale } from 'next-intl/server';
 import type { Locale } from '@/lib/i18n/routing';
-import { getBlogMeta, getBlogList } from '@/lib/server/pages';
+import { getBlogMeta, getBlogList, pageMetadata } from '@/lib/server/pages';
 import { pick } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
 import { Link } from '@/lib/i18n/navigation';
@@ -17,16 +17,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { seo } = await getBlogMeta();
-  return {
-    title: pick(seo.title, params.locale),
-    description: pick(seo.description, params.locale),
-    alternates: { canonical: '/blog', languages: { he: '/blog', en: '/en/blog' } },
-    openGraph: {
-      title: pick(seo.title, params.locale),
-      description: pick(seo.description, params.locale),
-      type: 'website',
-    },
-  };
+  return pageMetadata(seo, params.locale, 'blog');
 }
 
 export default async function BlogPage({ params }: Props) {
@@ -43,7 +34,7 @@ export default async function BlogPage({ params }: Props) {
     }).format(new Date(iso));
 
   const featured = posts[0];
-  const rest = posts.length > 1 ? posts.slice(1) : posts;
+  const rest = posts.slice(1);
 
   return (
     <>

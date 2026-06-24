@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { Locale } from '@/lib/i18n/routing';
-import { getLegalPage } from '@/lib/server/pages';
-import { pick } from '@/lib/utils';
+import { getLegalPage, pageMetadata } from '@/lib/server/pages';
 import { LegalPage } from '@/components/pages/legal-page';
 
 const SLUG = 'warranty';
@@ -14,11 +13,7 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await getLegalPage(SLUG);
   if (!data) return {};
-  return {
-    title: pick(data.seo.title, params.locale),
-    description: pick(data.seo.description, params.locale),
-    alternates: { canonical: `/${SLUG}`, languages: { he: `/${SLUG}`, en: `/en/${SLUG}` } },
-  };
+  return pageMetadata(data.seo, params.locale, SLUG);
 }
 
 export default async function Page({ params }: Props) {

@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: pick(post.title, params.locale),
     description: pick(post.excerpt, params.locale),
     alternates: {
-      canonical: `/blog/${params.slug}`,
+      canonical: params.locale === 'he' ? `/blog/${params.slug}` : `/en/blog/${params.slug}`,
       languages: { he: `/blog/${params.slug}`, en: `/en/blog/${params.slug}` },
     },
     openGraph: {
@@ -83,7 +83,7 @@ export default async function BlogArticlePage({ params }: Props) {
                 <Link
                   key={rel.id}
                   href={`/blog/${rel.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-sand-300 bg-white"
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white transition-all duration-200 hover:-translate-y-1 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
                 >
                   <div className="relative aspect-[16/10] overflow-hidden">
                     <Image
