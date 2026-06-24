@@ -96,6 +96,28 @@ export interface NotesGroup extends BaseGroup {
 
 export type ConfiguratorGroup = SizeGroup | FabricGroup | AddonsGroup | NotesGroup;
 
+// ── Social proof + content (page sections below the configurator) ──────
+export interface ProductReview {
+  id: string;
+  name: string;
+  rating: number; // 0–5
+  text: LocalizedText;
+  images?: string[];
+}
+export interface ReviewSummary {
+  average: number;
+  total: number;
+  /** Counts for 5★, 4★, 3★, 2★, 1★ in that order. */
+  counts: [number, number, number, number, number];
+}
+export interface ProductTab {
+  id: string;
+  label: LocalizedText;
+  body?: LocalizedText;
+  bullets?: LocalizedText[];
+  showDimensions?: boolean; // renders the dimensions diagram
+}
+
 // ── Full product detail ──────────────────────────────────────────────
 export interface ProductDetail {
   id: string;
@@ -111,7 +133,12 @@ export interface ProductDetail {
   gallery: string[];
   groups: ConfiguratorGroup[];
   deliveryDays?: number;
-  highlights?: LocalizedText[]; // bullet points (tabs — pass 2)
+  productionDays?: [number, number]; // production window (min, max) days
+  highlights?: LocalizedText[]; // bullet points
+  realHomes?: string[]; // "Real customers, real homes" images
+  reviews?: ProductReview[]; // displayed review cards
+  reviewSummary?: ReviewSummary; // score + breakdown
+  tabs?: ProductTab[]; // content tabs (description, dimensions, …)
 }
 
 // ── Live selection state (one entry per group id) ─────────────────────

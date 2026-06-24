@@ -10,6 +10,14 @@ import { imageUrl } from '@/lib/storage';
 import { ProductGallery } from '@/components/product/product-gallery';
 import { ProductConfigurator } from '@/components/product/product-configurator';
 import { ShareButton } from '@/components/product/share-button';
+import { DeliveryBanner } from '@/components/product/delivery-banner';
+import { RealHomes } from '@/components/product/real-homes';
+import { ProductReviews } from '@/components/product/product-reviews';
+import { ProductTabs } from '@/components/product/product-tabs';
+
+// Revalidate daily so the computed delivery window stays fresh even if this
+// route is ever statically prerendered (e.g. if generateStaticParams is added).
+export const revalidate = 86400;
 
 interface Props {
   params: { locale: Locale; slug: string };
@@ -130,11 +138,24 @@ export default async function ProductPage({ params }: Props) {
           </div>
         </div>
 
-        {/* Gallery + configurator */}
+        {/* Gallery (+ social proof) + configurator */}
         <div className="mx-auto mt-8 grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
-          <ProductGallery images={product.gallery} discountPct={product.discountPct} name={name} locale={locale} />
+          {/* Left: gallery, delivery, real homes, reviews */}
+          <div className="space-y-6">
+            <ProductGallery images={product.gallery} discountPct={product.discountPct} name={name} locale={locale} />
+            <DeliveryBanner productionDays={product.productionDays} locale={locale} />
+            {!!product.realHomes?.length && <RealHomes images={product.realHomes} locale={locale} />}
+            {product.reviewSummary && !!product.reviews?.length && (
+              <ProductReviews summary={product.reviewSummary} reviews={product.reviews} locale={locale} />
+            )}
+          </div>
+
+          {/* Right: configurator */}
           <ProductConfigurator product={product} locale={locale} />
         </div>
+
+        {/* Tabs (full width) */}
+        {!!product.tabs?.length && <ProductTabs tabs={product.tabs} locale={locale} />}
       </div>
     </>
   );

@@ -3,6 +3,9 @@ import type {
   FabricColor,
   ProductDetail,
   ConfiguratorGroup,
+  ProductReview,
+  ReviewSummary,
+  ProductTab,
 } from '@/lib/configurator/types';
 import type { Product } from '@/lib/supabase/types';
 
@@ -185,6 +188,105 @@ const BED_GALLERY = [
   u('1556228453-efd6c1ff04f6', 1200),
 ];
 
+const BED_REAL_HOMES = [
+  u('1616594039964-ae9021a400a0', 600),
+  u('1567538096630-e0c55bd6374c', 600),
+  u('1540574163026-643ea20ade25', 600),
+  u('1505693416388-ac5ce068fe85', 600),
+  u('1571508601891-ca5e7a713859', 600),
+  u('1631049307264-da0ec9d70304', 600),
+];
+
+const BED_REVIEWS: ProductReview[] = [
+  {
+    id: 'r1',
+    name: 'Maya L.',
+    rating: 5,
+    text: { he: 'האיכות מדהימה! נראית אפילו יותר טוב במציאות.', en: 'The quality is amazing! It looks even better in person.' },
+    images: [u('1616594039964-ae9021a400a0', 200), u('1505693416388-ac5ce068fe85', 200)],
+  },
+  {
+    id: 'r2',
+    name: 'Daniel S.',
+    rating: 5,
+    text: { he: 'התאמה אישית מושלמת ושירות לקוחות מעולה.', en: 'Perfect customization and great customer service.' },
+    images: [u('1567538096630-e0c55bd6374c', 200)],
+  },
+  {
+    id: 'r3',
+    name: 'Roni B.',
+    rating: 4,
+    text: { he: 'אנחנו כל כך מרוצים מהמיטה החדשה. ממליצים בחום!', en: 'We are so happy with our new bed. Highly recommended!' },
+    images: [u('1540574163026-643ea20ade25', 200)],
+  },
+];
+
+const BED_REVIEW_SUMMARY: ReviewSummary = { average: 4.8, total: 9, counts: [7, 2, 0, 0, 0] };
+
+function bedTabs(): ProductTab[] {
+  return [
+    {
+      id: 'description',
+      label: { he: 'תיאור', en: 'Description' },
+      body: {
+        he: 'מיטה מרופדת המשלבת עיצוב נצחי עם נוחות יוצאת דופן. הקימורים הרכים, החומרים האיכותיים והפרטים בעבודת יד הופכים אותה למוקד מושלם בכל חדר שינה מודרני.',
+        en: 'An upholstered bed that combines timeless design with exceptional comfort. Its soft curves, premium materials, and handcrafted details make it the perfect centerpiece for any modern bedroom.',
+      },
+      bullets: BED_HIGHLIGHTS,
+      showDimensions: true,
+    },
+    {
+      id: 'dimensions',
+      label: { he: 'מידות', en: 'Dimensions' },
+      body: {
+        he: 'הממדים משתנים בהתאם למידת המזרן הנבחרת. גובה ראש המיטה כ-110 ס״מ, עומק כולל כ-220 ס״מ.',
+        en: 'Dimensions vary with the selected mattress size. Headboard height approx. 110 cm, total depth approx. 220 cm.',
+      },
+      showDimensions: true,
+    },
+    {
+      id: 'materials',
+      label: { he: 'חומרים ובד', en: 'Materials & Fabric' },
+      body: {
+        he: 'מסגרת עץ מלא, ריפוד קצף בצפיפות גבוהה, וכיסוי בד לבחירתך מתוך קטלוג הבדים. כל הבדים עמידים וקלים לתחזוקה.',
+        en: 'Solid wood frame, high-density foam padding, and your choice of upholstery fabric from the catalog. All fabrics are durable and easy to maintain.',
+      },
+    },
+    {
+      id: 'care',
+      label: { he: 'הוראות תחזוקה', en: 'Care Instructions' },
+      body: {
+        he: 'יש לנקות באמצעות מטלית יבשה או מעט לחה. להימנע מחומרי ניקוי חזקים ומחשיפה ישירה וממושכת לשמש.',
+        en: 'Clean with a dry or slightly damp cloth. Avoid harsh cleaning agents and prolonged direct sunlight.',
+      },
+    },
+    {
+      id: 'delivery',
+      label: { he: 'משלוח והרכבה', en: 'Delivery & Installation' },
+      body: {
+        he: 'זמן ייצור 7–14 ימי עסקים. המשלוח כולל הרכבה מלאה בבית הלקוח על ידי צוות מקצועי.',
+        en: 'Production time 7–14 business days. Delivery includes full in-home assembly by a professional team.',
+      },
+    },
+    {
+      id: 'warranty',
+      label: { he: 'אחריות', en: 'Warranty' },
+      body: {
+        he: 'אחריות יצרן לשנתיים על המסגרת והתפרים. אחריות אינה מכסה בלאי טבעי או נזק משימוש לא נכון.',
+        en: '2-year manufacturer warranty on the frame and stitching. Warranty excludes natural wear or damage from misuse.',
+      },
+    },
+    {
+      id: 'additional',
+      label: { he: 'מידע נוסף', en: 'Additional Info' },
+      body: {
+        he: 'ניתן להזמין במידות מותאמות אישית ובתוספות שונות. צרו קשר עם שירות הלקוחות לכל בקשה מיוחדת.',
+        en: 'Custom sizes and add-ons are available. Contact customer service for any special request.',
+      },
+    },
+  ];
+}
+
 /* ── Explicitly seeded products ────────────────────────────────────── */
 export const productDetails: Record<string, ProductDetail> = {
   'sefron-bed': {
@@ -203,7 +305,12 @@ export const productDetails: Record<string, ProductDetail> = {
     reviewCount: 12,
     gallery: BED_GALLERY,
     deliveryDays: 14,
+    productionDays: [7, 14],
     highlights: BED_HIGHLIGHTS,
+    realHomes: BED_REAL_HOMES,
+    reviews: BED_REVIEWS,
+    reviewSummary: BED_REVIEW_SUMMARY,
+    tabs: bedTabs(),
     groups: defaultBedGroups(),
   },
 };
@@ -233,7 +340,12 @@ export function buildDetailFromCatalog(p: Product): ProductDetail {
     reviewCount: p.reviewCount || 0,
     gallery: [p.image, ...BED_GALLERY].filter(Boolean).slice(0, 5),
     deliveryDays: 14,
+    productionDays: [7, 14],
     highlights: BED_HIGHLIGHTS,
+    realHomes: BED_REAL_HOMES,
+    reviews: BED_REVIEWS,
+    reviewSummary: BED_REVIEW_SUMMARY,
+    tabs: bedTabs(),
     groups: defaultBedGroups(),
   };
 }
