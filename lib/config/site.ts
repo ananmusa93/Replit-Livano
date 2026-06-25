@@ -17,6 +17,7 @@ export const siteConfig = {
     tiktok: 'https://tiktok.com/@livanohome',
   },
   freeShippingThreshold: 506, // ₪ — moved out of code into config (was hardcoded on the old site)
+  shippingFee: 49, // ₪ — flat delivery fee below the free-shipping threshold
 };
 
 /** Primary navigation (bilingual). hrefs are locale-relative (next-intl Link). */

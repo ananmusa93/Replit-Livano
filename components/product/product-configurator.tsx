@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { Minus, Plus, ShoppingCart, Zap, Headphones, MessageCircle } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Zap, Headphones, MessageCircle, Heart } from 'lucide-react';
 import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
 import type {
   ProductDetail,
   Selections,
@@ -13,8 +14,10 @@ import type {
 } from '@/lib/configurator/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { computeConfig, initSelections, fabricLabel, sizeLabel } from '@/lib/configurator/engine';
-import { pick, formatPrice } from '@/lib/utils';
+import { pick, formatPrice, type LocalizedText } from '@/lib/utils';
 import { siteConfig } from '@/lib/config/site';
+import { useCart } from '@/lib/cart/context';
+import { useWishlist } from '@/lib/wishlist/context';
 
 import { CollapsibleCard } from './configurator/primitives';
 import { SizeSection } from './configurator/size-section';
@@ -29,6 +32,10 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
   const [selections, setSelections] = useState<Selections>(() => initSelections(product));
   const [quantity, setQuantity] = useState(1);
   const topRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const cart = useCart();
+  const wishlist = useWishlist();
+  const inWishlist = wishlist.isInWishlist(product.id);
 
   // Collapsible state (all open initially)
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
@@ -77,42 +84,108 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
     return false;
   };
 
-  // Phase-1 order channel is WhatsApp (no cart/checkout yet); both CTAs start the order.
-  const openWhatsApp = () => {
-    if (typeof window !== 'undefined') window.open(waLink, '_blank', 'noopener,noreferrer');
+  // Build a human-readable config summary for cart / wishlist storage.
+  // Stored per-locale so the cart/checkout render in the active language even
+  // if the shopper switches languages after adding the item.
+  const buildConfigSummary = (): LocalizedText => {
+    const build = (loc: Locale) =>
+      product.groups
+        .map((g) => summaryFor(g.id, loc))
+        .filter((s): s is string => !!s)
+        .join(' · ');
+    return { he: build('he'), en: build('en') };
   };
+
   const handleAddToCart = () => {
     if (!validate()) return;
-    openWhatsApp();
-    toast.success(locale === 'he' ? 'התצורה נשמרה' : 'Configuration saved', {
-      description: locale === 'he' ? 'נפתח וואטסאפ לאישור ההזמנה.' : 'Opening WhatsApp to confirm your order.',
+    const configSummary = buildConfigSummary();
+    cart.addItem({
+      productId: product.id,
+      productSlug: product.slug,
+      name: product.name,
+      image: product.gallery[0] ?? '',
+      basePrice: product.basePrice,
+      discountPct: product.discountPct,
+      quantity,
+      unitPrice: config.priceOnRequest ? 0 : config.total / quantity,
+      priceOnRequest: config.priceOnRequest,
+      configSummary,
+      selections,
     });
-  };
-  const handleBuyNow = () => {
-    if (!validate()) return;
-    openWhatsApp();
-    toast.success(locale === 'he' ? 'מעבר להזמנה' : 'Proceeding to order', {
-      description: locale === 'he' ? 'נפתח וואטסאפ לאישור ההזמנה.' : 'Opening WhatsApp to confirm your order.',
+    toast.success(locale === 'he' ? 'נוסף לסל הקנייה!' : 'Added to cart!', {
+      description: pick(product.name, locale),
+      action: {
+        label: locale === 'he' ? 'עבור לסל' : 'View cart',
+        onClick: () => router.push(locale === 'he' ? '/cart' : '/en/cart'),
+      },
     });
   };
 
-  // ── Collapsed summaries ──
-  const summaryFor = (groupId: string): string | undefined => {
+  const handleBuyNow = () => {
+    if (!validate()) return;
+    const configSummary = buildConfigSummary();
+    cart.addItem({
+      productId: product.id,
+      productSlug: product.slug,
+      name: product.name,
+      image: product.gallery[0] ?? '',
+      basePrice: product.basePrice,
+      discountPct: product.discountPct,
+      quantity,
+      unitPrice: config.priceOnRequest ? 0 : config.total / quantity,
+      priceOnRequest: config.priceOnRequest,
+      configSummary,
+      selections,
+    });
+    router.push(locale === 'he' ? '/checkout' : '/en/checkout');
+  };
+
+  const handleWishlist = () => {
+    if (inWishlist) {
+      wishlist.removeByProductId(product.id);
+      toast(locale === 'he' ? 'הוסר מהמועדפים' : 'Removed from wishlist');
+    } else {
+      wishlist.addItem({
+        productId: product.id,
+        productSlug: product.slug,
+        name: product.name,
+        image: product.gallery[0] ?? '',
+        basePrice: product.basePrice,
+        discountPct: product.discountPct,
+        // Store the SAME discounted per-unit price the cart uses, plus the
+        // pre-discount listUnit as the struck-through "original".
+        unitPrice: config.priceOnRequest ? 0 : config.total / quantity,
+        listUnit: config.listUnit,
+        priceOnRequest: config.priceOnRequest,
+        configSummary: buildConfigSummary(),
+        selections,
+      });
+      toast.success(locale === 'he' ? 'נשמר למועדפים' : 'Saved to wishlist', {
+        action: {
+          label: locale === 'he' ? 'צפה במועדפים' : 'View wishlist',
+          onClick: () => router.push(locale === 'he' ? '/wishlist' : '/en/wishlist'),
+        },
+      });
+    }
+  };
+
+  // ── Collapsed summaries ── (loc defaults to the active locale; pass a locale to build both)
+  const summaryFor = (groupId: string, loc: Locale = locale): string | undefined => {
     const g = product.groups.find((x) => x.id === groupId);
     const sel = selections[groupId];
     if (!g || !sel) return undefined;
     if (g.kind === 'size' && sel.kind === 'size') {
-      return sizeLabel(g as SizeGroup, sel, locale) ?? (locale === 'he' ? 'בחר מידה' : 'Select a size');
+      return sizeLabel(g as SizeGroup, sel, loc) ?? (loc === 'he' ? 'בחר מידה' : 'Select a size');
     }
     if (g.kind === 'fabric' && sel.kind === 'fabric') {
-      return fabricLabel(g as FabricGroup, sel, locale) ?? (locale === 'he' ? 'בחר בד וצבע' : 'Select fabric & color');
+      return fabricLabel(g as FabricGroup, sel, loc) ?? (loc === 'he' ? 'בחר בד וצבע' : 'Select fabric & color');
     }
     if (g.kind === 'addons' && sel.kind === 'addons') {
       return (g as AddonsGroup).items
         .map((it) => {
           const c = sel.choices[it.id];
-          const v = c === undefined ? (locale === 'he' ? 'לא נבחר' : 'Not selected') : c === 'yes' ? (locale === 'he' ? 'כן' : 'Yes') : locale === 'he' ? 'לא' : 'No';
-          return `${pick(it.category, locale)}: ${v}`;
+          const v = c === undefined ? (loc === 'he' ? 'לא נבחר' : 'Not selected') : c === 'yes' ? (loc === 'he' ? 'כן' : 'Yes') : loc === 'he' ? 'לא' : 'No';
+          return `${pick(it.category, loc)}: ${v}`;
         })
         .join(' · ');
     }
@@ -208,6 +281,21 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
             : 'Our customer service team will contact you to confirm all the order configuration.'}
         </p>
       </div>
+
+      {/* Wishlist */}
+      <button
+        onClick={handleWishlist}
+        className={`flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-medium transition-all hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 ${
+          inWishlist
+            ? 'border-clay bg-clay/5 text-clay'
+            : 'border-sand-300 bg-white text-ink hover:border-clay hover:text-clay'
+        }`}
+      >
+        <Heart size={16} className={inWishlist ? 'fill-clay' : ''} />
+        {inWishlist
+          ? (locale === 'he' ? 'נשמר במועדפים ✓' : 'Saved to Wishlist ✓')
+          : (locale === 'he' ? 'שמור למועדפים' : 'Save to Wishlist')}
+      </button>
 
       {/* Qty + CTAs */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[auto_1fr_1fr]">

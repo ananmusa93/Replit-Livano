@@ -8,6 +8,7 @@ import { Toaster } from 'sonner';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { WhatsAppFab } from '@/components/layout/whatsapp-fab';
+import { ShoppingProvider } from '@/components/shopping/shopping-provider';
 import './globals.css';
 
 const heebo = Heebo({
@@ -65,11 +66,13 @@ export default async function LocaleLayout({
     <html lang={locale} dir={dir} className={`${heebo.variable} ${frank.variable}`}>
       <body className="min-h-screen bg-sand font-sans text-ink antialiased">
         <NextIntlClientProvider messages={messages}>
-          <Header />
-          <main>{children}</main>
-          <Footer />
-          <WhatsAppFab />
-          <Toaster position="top-center" richColors dir={dir} toastOptions={{ style: { fontFamily: 'var(--font-heebo)' } }} />
+          <ShoppingProvider>
+            <Header />
+            <main>{children}</main>
+            <Footer />
+            <WhatsAppFab />
+            <Toaster position="top-center" richColors dir={dir} toastOptions={{ style: { fontFamily: 'var(--font-heebo)' } }} />
+          </ShoppingProvider>
         </NextIntlClientProvider>
       </body>
     </html>

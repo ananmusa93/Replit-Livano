@@ -8,6 +8,7 @@ import { Container } from '@/components/ui/container';
 import { mainNav, siteConfig } from '@/lib/config/site';
 import { pick } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
+import { CartCountBadge } from '@/components/shopping/cart-count-badge';
 
 export async function Header() {
   const locale = (await getLocale()) as Locale;
@@ -20,11 +21,11 @@ export async function Header() {
       {/* Utility bar */}
       <div className="hidden bg-sand-200/80 text-xs text-ink-muted sm:block">
         <Container className="flex h-9 items-center justify-between">
-          <a href={`tel:${siteConfig.phone}`} className="flex items-center gap-1.5 hover:text-clay">
+          <a href={`tel:${siteConfig.phone}`} className="flex items-center gap-1.5 rounded hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
             <Phone size={13} /> {siteConfig.phone}
           </a>
           <div className="flex items-center gap-4">
-            <Link href="/account" className="hover:text-clay">
+            <Link href="/account" className="rounded hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
               {t('account')}
             </Link>
             <LanguageSwitcher />
@@ -35,7 +36,7 @@ export async function Header() {
       {/* Main bar */}
       <div className="border-b border-sand-300 bg-sand-50/95 backdrop-blur">
         <Container className="flex items-center justify-between gap-4 py-3">
-          <Link href="/" aria-label={siteConfig.name}>
+          <Link href="/" aria-label={siteConfig.name} className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2">
             <Logo />
           </Link>
 
@@ -44,7 +45,7 @@ export async function Header() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-sm text-ink transition-colors hover:text-clay"
+                className="rounded text-sm text-ink transition-colors hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
               >
                 {item.label}
               </Link>
@@ -55,33 +56,31 @@ export async function Header() {
             <Link
               href="/search"
               aria-label={t('search')}
-              className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200"
+              className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
             >
               <Search size={20} />
             </Link>
             <Link
               href="/wishlist"
               aria-label={t('wishlist')}
-              className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200"
+              className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
             >
               <Heart size={20} />
             </Link>
             <Link
               href="/cart"
               aria-label={t('cart')}
-              className="relative grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200"
+              className="relative grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
             >
               <ShoppingBag size={20} />
-              <span className="absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-clay px-1 text-[10px] font-semibold text-white">
-                0
-              </span>
+              <CartCountBadge />
             </Link>
             <a
               href={`https://wa.me/${siteConfig.whatsapp}`}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="WhatsApp"
-              className="hidden h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200 sm:grid"
+              className="hidden h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 sm:grid"
             >
               <MessageCircle size={20} />
             </a>

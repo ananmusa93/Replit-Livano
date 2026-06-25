@@ -13,7 +13,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       <Link
         href={pathname}
         locale="he"
-        className={cn('px-1 transition-colors hover:text-clay', locale === 'he' ? 'font-semibold text-clay' : 'text-ink-muted')}
+        className={cn('rounded px-1 transition-colors hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay', locale === 'he' ? 'font-semibold text-clay' : 'text-ink-muted')}
       >
         עב
       </Link>
@@ -21,7 +21,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       <Link
         href={pathname}
         locale="en"
-        className={cn('px-1 transition-colors hover:text-clay', locale === 'en' ? 'font-semibold text-clay' : 'text-ink-muted')}
+        className={cn('rounded px-1 transition-colors hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay', locale === 'en' ? 'font-semibold text-clay' : 'text-ink-muted')}
       >
         EN
       </Link>

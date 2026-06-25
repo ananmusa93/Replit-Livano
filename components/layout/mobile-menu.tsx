@@ -17,7 +17,8 @@ export function MobileMenu({ items, closeLabel }: { items: NavItem[]; closeLabel
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Menu"
-        className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200"
+        aria-expanded={open}
+        className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
       >
         <Menu size={22} />
       </button>
@@ -34,7 +35,7 @@ export function MobileMenu({ items, closeLabel }: { items: NavItem[]; closeLabel
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={closeLabel}
-                className="grid h-9 w-9 place-items-center rounded-full hover:bg-sand-200"
+                className="grid h-9 w-9 place-items-center rounded-full hover:bg-sand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
               >
                 <X size={20} />
               </button>
@@ -44,7 +45,7 @@ export function MobileMenu({ items, closeLabel }: { items: NavItem[]; closeLabel
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-base text-ink hover:bg-sand-200"
+                className="rounded-lg px-3 py-2.5 text-base text-ink hover:bg-sand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
               >
                 {item.label}
               </Link>
