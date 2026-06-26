@@ -72,3 +72,12 @@ export type ShopByLook = {
 };
 
 export type UgcPreview = { id: string; image: string; author: string; rating: number };
+
+/** Admin / staff account (mirrors the `profiles` table). `role` gates capabilities. */
+export type Profile = {
+  id: string;
+  email: string | null;
+  fullName: string | null;
+  role: string; // 'owner' | 'admin' | future scoped roles (see lib/config/permissions.ts)
+  isActive: boolean;
+};

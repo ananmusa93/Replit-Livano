@@ -1,0 +1,177 @@
+# Admin Setup — LivanoHome Website
+
+How to bring the admin dashboard (`/admin`) online. Phase 0 = authentication,
+roles, and the gated shell. Content/Orders/Customers modules ship in later phases.
+
+> **Independence rule.** This website uses its **own, brand-new Supabase project**.
+> It must **not** reuse the Livano Dashboard repo or connect to the Dashboard
+> database. One Supabase project / one Postgres DB powers **both** the public
+> storefront and this admin CMS — nothing else.
+
+---
+
+## What you get after this setup
+
+- A dedicated admin login at **`/admin/login`** (separate from the storefront).
+- The storefront stays on Hebrew `/` and English `/en` — unchanged.
+- Two roles now — **Owner** and **Admin** — with a capability system underneath,
+  so future scoped roles need no rebuild.
+- All admin writes go through a **server-only service-role key** (never shipped to
+  the browser).
+
+---
+
+## 1. Create the Supabase project
+
+1. Go to <https://supabase.com> → **New project** (a fresh project — *not* the
+   Dashboard's).
+2. Region: **Ireland (eu-west-1)** (matches `.env.example`).
+3. Save the database password somewhere safe.
+
+---
+
+## 2. Run the migrations + seed (SQL Editor)
+
+In **Supabase → SQL Editor**, run these **in order**. Each is idempotent (safe to
+re-run).
+
+1. `supabase/migrations/0001_init.sql` — storefront schema (14 content tables, RLS
+   "public read", the single public **`media`** storage bucket — one bucket for
+   all website images — bilingual `product_images.caption`, `set_updated_at()`).
+2. `supabase/migrations/0002_admin_rbac.sql` — `profiles` table, the auto-create
+   trigger, `is_admin_user()`, RLS, and the "promote Owner" statement.
+3. `supabase/migrations/0003_cms_seo_pages.sql` — integrated SEO (`seo` jsonb +
+   `noindex`) on products/categories/collections/blog_posts, an optional per-entity
+   `banner_path` (a wide hero banner distinct from the cover/thumbnail) on
+   categories/collections/blog_posts/pages, category tree (`parent_id`), blog
+   category + read-time, the `pages` table (static/landing/home), `redirects`,
+   authorship columns, slug/status/rating CHECKs, and the global `settings` seeds
+   (`seo_defaults`, `brand`, `commerce`).
+4. `supabase/migrations/0004_home_cms.sql` — Home-page CMS: featured flags on
+   products/collections/categories, `promo_banners`, timestamps + scheduling on
+   the home-section tables, and the singleton Home page row (section registry).
+5. `supabase/migrations/0005_configurator.sql` — configurator + rich PDP schema
+   (option_groups/options, fabric master library + per-product availability,
+   product tabs/reviews/FAQ/related, PDP head columns). Created inert.
+6. `supabase/migrations/0006_media_library.sql` — Media Library foundation: a
+   central media registry (`media_assets`, keyed by `(provider, bucket,
+   storage_path)`, default bucket **`media`**), `media_folders` (tree),
+   `media_renditions` (thumb/responsive/WebP variants), and `media_usages`
+   ("where used" → safe delete; tracks each image's role per entity, incl.
+   `image_path`/`cover_path`/`banner_path`/`seo.ogImage`). Loosely coupled —
+   **no FKs on existing image columns**; a guarded backfill registers only real
+   bucket paths (≈0 rows against the all-Unsplash seed). Created inert.
+7. `supabase/seed.sql` — *(optional but recommended)* fills the content tables so
+   the storefront renders real data instead of the in-repo seed.
+
+> Migrations **0003–0006** are additive and idempotent. They change nothing the
+> storefront renders today (it still reads the in-repo seed until the CMS-wiring
+> slices); they only lay the schema foundation for the dashboard CMS.
+
+> After 0001, confirm **Storage → Buckets** shows a single public `media`
+> bucket (one bucket for all website images). If not, create it (public) manually.
+
+---
+
+## 3. Lock down Auth (important)
+
+In **Supabase → Authentication → Providers / Sign In**:
+
+- Enable **Email** (email + password).
+- **Disable public sign-ups.** Turn **OFF** "Allow new users to sign up."
+
+  > Why this matters: the `0002` trigger auto-creates a **profile with role
+  > `admin`** for *every* new auth user. If public sign-up is left on, anyone who
+  > registers would get admin access. Staff are added only by the Owner (via
+  > Supabase **Add user** now, and the in-app staff module in Phase 1). Keep
+  > public sign-up off.
+
+---
+
+## 4. Create the Owner account
+
+1. **Authentication → Users → Add user.**
+2. Email: **`ananmusa93@gmail.com`** · set a password · enable **Auto Confirm
+   User** (so no confirmation email is needed).
+3. The trigger creates a matching `profiles` row with role `admin`.
+4. **Promote to Owner.** The final statement in `0002` does this automatically —
+   but only for users that already existed when it ran. Since you created the user
+   *after* running `0002`, run this once in the SQL Editor:
+
+   ```sql
+   update public.profiles
+     set role = 'owner'
+     where lower(email) = lower('ananmusa93@gmail.com');
+   ```
+
+   (Re-running all of `0002` also works — it's idempotent.)
+
+5. Verify:
+
+   ```sql
+   select email, role, is_active from public.profiles;
+   ```
+
+   You should see `ananmusa93@gmail.com | owner | true`.
+
+---
+
+## 5. Set environment variables
+
+Copy `.env.example` → `.env.local` and fill in all three Supabase values
+(**Supabase → Project Settings → API**):
+
+```dotenv
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon public key>
+SUPABASE_SERVICE_ROLE_KEY=<service role secret key>
+```
+
+- `SUPABASE_SERVICE_ROLE_KEY` is **server-only** — never put it in a
+  `NEXT_PUBLIC_*` variable and never reference it in client code. It bypasses RLS.
+- `.env.local` is gitignored — it is never committed.
+- On Vercel, set the same three vars in **Project → Settings → Environment
+  Variables** (the service-role key as a normal, non-public env var).
+
+---
+
+## 6. Verify locally
+
+```bash
+npm install
+npm run dev
+```
+
+- Visit **`/admin`** while signed out → you are redirected to **`/admin/login`**.
+- Sign in with the Owner email + password → you land on the admin overview, which
+  shows your name, role **Owner**, and the module roadmap.
+- Visit **`/`** and **`/en`** → storefront renders normally (no regression).
+- If the Supabase env vars are missing, `/admin/login` shows a setup notice instead
+  of a dead form, and the storefront falls back to in-repo seed data.
+
+> Do **not** deploy until you've verified the above locally.
+
+---
+
+## Roles & capabilities (reference)
+
+| Role  | Hebrew  | Can do |
+|-------|---------|--------|
+| Owner | בעלים   | Everything — incl. staff management & billing (owner-only). |
+| Admin | מנהל    | Content, products, orders, customers, media, SEO, translations. **Not** owner-only settings. |
+
+Roles are stored as free **TEXT** in `profiles.role`. The app **never** gates on
+the role string directly — it gates on **capabilities**
+(`lib/config/permissions.ts`). To add a scoped role later (e.g. `order_manager`),
+map its capabilities in that file — **no database migration required**.
+
+---
+
+## Security checklist
+
+- [ ] Public sign-ups **disabled** in Supabase Auth.
+- [ ] `SUPABASE_SERVICE_ROLE_KEY` only in server env (never `NEXT_PUBLIC_*`).
+- [ ] Owner verified as `role = 'owner'`, `is_active = true`.
+- [ ] `.env.local` not committed; Vercel env vars set for production.
+- [ ] This project is fully separate from the Livano Dashboard (own repo, own DB).
