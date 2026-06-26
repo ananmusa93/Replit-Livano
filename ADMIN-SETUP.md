@@ -80,11 +80,13 @@ In **Supabase → Authentication → Providers / Sign In**:
 - Enable **Email** (email + password).
 - **Disable public sign-ups.** Turn **OFF** "Allow new users to sign up."
 
-  > Why this matters: the `0002` trigger auto-creates a **profile with role
-  > `admin`** for *every* new auth user. If public sign-up is left on, anyone who
-  > registers would get admin access. Staff are added only by the Owner (via
-  > Supabase **Add user** now, and the in-app staff module in Phase 1). Keep
-  > public sign-up off.
+  > Why this matters (defense in depth): the `0002` trigger is **secure by
+  > default** — a self-registered user (no role metadata) gets a **non-privileged
+  > `pending` + inactive** profile (zero capabilities, fails `is_admin_user()`),
+  > so a stray sign-up cannot reach the CMS. Keeping public sign-up **off** is the
+  > first line; the trigger default is the backstop. Staff are added only by the
+  > Owner (via Supabase **Add user** now, and the in-app staff module in Phase 1),
+  > who assigns the role + activation explicitly.
 
 ---
 
@@ -93,14 +95,15 @@ In **Supabase → Authentication → Providers / Sign In**:
 1. **Authentication → Users → Add user.**
 2. Email: **`ananmusa93@gmail.com`** · set a password · enable **Auto Confirm
    User** (so no confirmation email is needed).
-3. The trigger creates a matching `profiles` row with role `admin`.
-4. **Promote to Owner.** The final statement in `0002` does this automatically —
-   but only for users that already existed when it ran. Since you created the user
-   *after* running `0002`, run this once in the SQL Editor:
+3. The trigger creates a matching `profiles` row as `pending` + **inactive**
+   (secure default — a dashboard-created user carries no role metadata).
+4. **Promote + activate the Owner.** The final statement in `0002` does this
+   automatically — but only for users that already existed when it ran. Since you
+   created the user *after* running `0002`, run this once in the SQL Editor:
 
    ```sql
    update public.profiles
-     set role = 'owner'
+     set role = 'owner', is_active = true
      where lower(email) = lower('ananmusa93@gmail.com');
    ```
 

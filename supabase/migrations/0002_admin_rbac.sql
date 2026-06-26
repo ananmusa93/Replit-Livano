@@ -18,12 +18,19 @@ create table if not exists profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
   full_name text,
-  role text not null default 'admin',   -- 'owner' | 'admin' (extensible; app-validated)
-  is_active boolean not null default true,
+  -- Secure by default: a profile is NON-privileged ('pending') and INACTIVE
+  -- until the Owner explicitly assigns a real role. 'owner' | 'admin' | 'pending'
+  -- (free TEXT, extensible; the app gates on capabilities, not the string).
+  role text not null default 'pending',
+  is_active boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 create index if not exists profiles_role_idx on profiles (role);
+
+-- Idempotent: re-align defaults even on a DB created by an earlier 0002.
+alter table profiles alter column role set default 'pending';
+alter table profiles alter column is_active set default false;
 
 -- updated_at trigger (set_updated_at() is defined in 0001_init.sql)
 drop trigger if exists profiles_set_updated_at on profiles;
@@ -32,21 +39,31 @@ create trigger profiles_set_updated_at before update on profiles
 
 -- ── Auto-create a profile when an auth user is created ─────────
 -- Reads full_name + role from the signup metadata (raw_user_meta_data).
--- Defaults role to 'admin'. SECURITY DEFINER + exception-guarded so it can
--- NEVER block auth signup.
+-- SECURITY DEFINER + exception-guarded so it can NEVER block auth signup.
+--
+-- Secure by default: a user created WITH an explicit role (the Owner-driven
+-- staff flow → metadata.role) is provisioned ACTIVE in that role. A bare
+-- self-registration (no metadata) lands NON-privileged ('pending') and
+-- INACTIVE — it gets zero capabilities (hasCapability() returns [] for unknown
+-- roles) and fails is_admin_user(). Defense in depth: even if public sign-up is
+-- ever left on, a stray account cannot reach the CMS until the Owner explicitly
+-- assigns a role and activates it.
 create or replace function handle_new_admin_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  meta_role text := nullif(new.raw_user_meta_data->>'role', '');
 begin
-  insert into public.profiles (id, email, full_name, role)
+  insert into public.profiles (id, email, full_name, role, is_active)
   values (
     new.id,
     new.email,
     coalesce(new.raw_user_meta_data->>'full_name', ''),
-    coalesce(nullif(new.raw_user_meta_data->>'role', ''), 'admin')
+    coalesce(meta_role, 'pending'),
+    meta_role is not null   -- active only when a role was explicitly assigned
   )
   on conflict (id) do nothing;
   return new;
@@ -93,9 +110,10 @@ create policy "profiles read own" on profiles
   for select using (auth.uid() = id);
 
 -- ── First Owner ───────────────────────────────────────────────
--- After creating the auth user ananmusa93@gmail.com (Supabase → Authentication
--- → Add user), the trigger above seeds a profile with role 'admin'. Promote to
--- owner (idempotent; no-op until that user exists):
+-- A user created via Supabase → Authentication → Add user has no role metadata,
+-- so the trigger above seeds it as 'pending' + inactive (secure default). This
+-- statement promotes the founding Owner AND activates it (idempotent; no-op
+-- until that user exists):
 update public.profiles
-  set role = 'owner'
+  set role = 'owner', is_active = true
   where lower(email) = lower('ananmusa93@gmail.com');

@@ -159,6 +159,33 @@ export async function getProductsCatalog(
   return { products, total, category };
 }
 
+/**
+ * Products for the cart "you might also like" strip.
+ *
+ * Sourced from Postgres (published products, best-sellers first) with the same
+ * seed fallback as every other seam — so the cart never diverges from the
+ * catalog source of truth. Kept as its OWN seam (not the homepage best-sellers)
+ * so future curation — a per-product `product_cross_sells` relation, "frequently
+ * bought together", etc. — can evolve here without touching the homepage.
+ */
+export async function getCrossSellProducts(limit = 4): Promise<Product[]> {
+  const supabase = getSupabaseServer();
+  if (!supabase) return seed.bestSellers.slice(0, limit);
+  try {
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .eq('status', 'published')
+      .order('is_best_seller', { ascending: false })
+      .order('review_count', { ascending: false })
+      .limit(limit);
+    if (error || !data) return seed.bestSellers.slice(0, limit);
+    return data.map(mapProduct);
+  } catch {
+    return seed.bestSellers.slice(0, limit);
+  }
+}
+
 export async function getAllCategories(): Promise<Category[]> {
   const supabase = getSupabaseServer();
   if (!supabase) return seed.categories;
