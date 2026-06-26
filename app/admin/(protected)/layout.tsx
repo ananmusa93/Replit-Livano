@@ -16,7 +16,7 @@ const NAV: { label: string; href: string; cap?: Capability; soon?: boolean }[] =
   { label: 'Overview', href: '/admin' },
   { label: 'Orders', href: '/admin/orders', cap: 'orders.view', soon: true },
   { label: 'Customers', href: '/admin/customers', cap: 'customers.view', soon: true },
-  { label: 'Catalog', href: '/admin/catalog', cap: 'catalog.view', soon: true },
+  { label: 'Catalog', href: '/admin/catalog', cap: 'catalog.view' },
   { label: 'Content', href: '/admin/content', cap: 'content.manage', soon: true },
   { label: 'Staff', href: '/admin/staff', cap: 'staff.manage', soon: true },
   { label: 'Settings', href: '/admin/settings', cap: 'settings.manage', soon: true },
