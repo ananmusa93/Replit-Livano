@@ -81,3 +81,56 @@ export type Profile = {
   role: string; // 'owner' | 'admin' | future scoped roles (see lib/config/permissions.ts)
   isActive: boolean;
 };
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * Media Library (migration 0006)
+ * App-facing shapes for the central media registry. Entities still store an
+ * image by VALUE (a bucket-relative `storagePath` string) — these types power
+ * the CMS Media Library + picker, not the storefront render path.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+export type MediaKind = 'image' | 'video' | 'document' | 'audio' | 'other';
+
+/** A registered asset in the `media` bucket (one row per original file). */
+export type MediaAsset = {
+  id: string;
+  bucket: string;
+  /** Bucket-relative path — THE value stored on entity image columns. */
+  storagePath: string;
+  externalUrl: string | null;
+  filename: string | null;
+  alt: LocalizedText | null;
+  title: LocalizedText | null;
+  caption: LocalizedText | null;
+  mimeType: string | null;
+  kind: MediaKind;
+  sizeBytes: number | null;
+  width: number | null;
+  height: number | null;
+  focalX: number | null;
+  focalY: number | null;
+  folderId: string | null;
+  tags: string[];
+  isDeleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** A folder node in the media tree (organization only — decoupled from storage path). */
+export type MediaFolder = {
+  id: string;
+  parentId: string | null;
+  name: LocalizedText;
+  slug: string;
+  position: number;
+};
+
+/** A "where used" link (advisory — see the 0006 CMS-owns-media_usages contract). */
+export type MediaUsage = {
+  id: string;
+  assetId: string;
+  entityTable: string;
+  entityId: string;
+  field: string;
+  position: number;
+};
