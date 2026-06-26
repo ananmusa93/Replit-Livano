@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { getSupabaseServerAction } from '@/lib/supabase/server';
 import { readAdminProfile } from '@/lib/auth/admin';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 /** Result of an auth action: `undefined` = success (a redirect follows), else an error message. */
 export type AuthResult = { error: string } | undefined;
@@ -29,8 +30,24 @@ export async function signInAdmin(_prev: AuthResult, formData: FormData): Promis
   // produces a false "inactive". Key strictly by the just-verified user id.
   const profile = await readAdminProfile(data.user.id);
 
-  // TEMP diagnostic (remove once confirmed): compares DB truth (admin read) with
-  // what the RLS session read sees. Visible in Vercel → Project → Logs.
+  // TEMP diagnostic (remove once confirmed). Captures BOTH read paths AND the
+  // service-role failure reason, so a null admin read is explained (missing key /
+  // wrong project / RLS). Only safe metadata is logged — never the key value.
+  // Visible in Vercel → Project → Logs (Functions / Runtime).
+  let adminRead: { role: string; is_active: boolean } | null = null;
+  let adminError: string | null = null;
+  try {
+    const admin = getSupabaseAdmin();
+    const r = await admin
+      .from('profiles')
+      .select('role, is_active')
+      .eq('id', data.user.id)
+      .maybeSingle();
+    adminRead = r.data ?? null;
+    adminError = r.error?.message ?? null;
+  } catch (e) {
+    adminError = e instanceof Error ? e.message : String(e);
+  }
   const rls = await supabase
     .from('profiles')
     .select('role, is_active')
@@ -40,7 +57,12 @@ export async function signInAdmin(_prev: AuthResult, formData: FormData): Promis
     '[admin-login-diag] ' +
       JSON.stringify({
         userId: data.user.id,
-        adminRead: profile ? { role: profile.role, isActive: profile.isActive } : null,
+        supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? null,
+        serviceRoleKeyPresent: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+        serviceRoleKeyLen: (process.env.SUPABASE_SERVICE_ROLE_KEY ?? '').length,
+        helperRead: profile ? { role: profile.role, isActive: profile.isActive } : null,
+        adminRead,
+        adminError,
         rlsRead: rls.data ?? null,
         rlsError: rls.error?.message ?? null,
       }),
