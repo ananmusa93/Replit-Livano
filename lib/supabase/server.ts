@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseEnvConfigured } from './env';
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -9,12 +10,10 @@ type CookieToSet = { name: string; value: string; options: CookieOptions };
  * so the data layer falls back to seed data (testing).
  */
 export function getSupabaseServer() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
 
   const cookieStore = cookies();
-  return createServerClient(url, key, {
+  return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -35,12 +34,10 @@ export function getSupabaseServer() {
  * use getSupabaseServer() for read-only Server Components.
  */
 export function getSupabaseServerAction() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
 
   const cookieStore = cookies();
-  return createServerClient(url, key, {
+  return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -60,7 +57,5 @@ export function getSupabaseServerAction() {
 
 /** True when Supabase is configured (env present). */
 export function isSupabaseConfigured() {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-  );
+  return isSupabaseEnvConfigured;
 }

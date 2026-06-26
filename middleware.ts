@@ -2,6 +2,7 @@ import createMiddleware from 'next-intl/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { routing } from './lib/i18n/routing';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lib/supabase/env';
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -16,11 +17,9 @@ const intlMiddleware = createMiddleware(routing);
 async function updateAdminSession(request: NextRequest): Promise<NextResponse> {
   let response = NextResponse.next({ request });
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return response; // not configured — the page shows a setup notice
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return response; // not configured — the page shows a setup notice
 
-  const supabase = createServerClient(url, key, {
+  const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
