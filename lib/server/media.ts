@@ -156,7 +156,11 @@ export async function uploadAsset(input: UploadAssetInput): Promise<MediaAsset> 
       size_bytes: input.sizeBytes ?? null,
       width: input.width ?? null,
       height: input.height ?? null,
-      alt: input.alt ?? null,
+      // `alt` is jsonb NOT NULL (default '{}') holding bilingual {he,en}. An
+      // upload rarely supplies alt text, so default to an empty multilingual
+      // object — passing an explicit null overrides the column default and trips
+      // the NOT-NULL constraint ("null value in column alt ...").
+      alt: input.alt ?? { he: '', en: '' },
       folder_id: input.folderId ?? null,
       uploaded_by: input.uploadedBy ?? null,
     })
