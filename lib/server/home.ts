@@ -28,14 +28,22 @@ async function fromSupabase<T>(
   build?: (q: any) => any,
 ): Promise<T> {
   const supabase = getSupabaseServer();
+  // Not configured (no env / seed-only mode) → in-repo seed so the site renders.
   if (!supabase) return fallback;
   try {
     let query = supabase.from(table).select('*');
     if (build) query = build(query);
     const { data, error } = await query;
-    if (error || !data || data.length === 0) return fallback;
-    return map(data as Row[]);
-  } catch {
+    // Real query error → safe seed fallback (never break the page), but log it.
+    if (error) {
+      console.error(`[home] supabase query failed for "${table}": ${error.message}`);
+      return fallback;
+    }
+    // Configured + succeeded: trust the DB even when empty. An intentionally
+    // empty table renders an empty section — it must NOT revert to stale seed.
+    return map((data ?? []) as Row[]);
+  } catch (err) {
+    console.error(`[home] supabase query threw for "${table}":`, err);
     return fallback;
   }
 }

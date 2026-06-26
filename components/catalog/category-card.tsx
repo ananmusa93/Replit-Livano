@@ -1,6 +1,5 @@
-import Image from 'next/image';
 import { Link } from '@/lib/i18n/navigation';
-import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
 import { pick, type LocalizedText } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 import type { Category } from '@/lib/supabase/types';
@@ -22,8 +21,8 @@ export function CategoryCard({
       className="group flex flex-col items-center gap-3 text-center"
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-full border border-sand-300 bg-sand-100 shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
-        <Image
-          src={imageUrl(category.image)}
+        <StoreImage
+          path={category.image}
           alt={name}
           fill
           sizes="(max-width: 640px) 40vw, (max-width: 1024px) 20vw, 15vw"

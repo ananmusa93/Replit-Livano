@@ -1,12 +1,11 @@
 'use client';
 
-import Image from 'next/image';
 import { Heart, ShoppingCart, Trash2 } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
+import { StoreImage } from '@/components/ui/store-image';
 import { useCart } from '@/lib/cart/context';
 import { useWishlist } from '@/lib/wishlist/context';
 import { pick, formatPrice } from '@/lib/utils';
-import { imageUrl } from '@/lib/storage';
 import type { WishlistItem } from '@/lib/cart/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { toast } from 'sonner';
@@ -69,8 +68,8 @@ export function WishlistItemCard({ item, locale }: Props) {
       {/* Image */}
       <Link href={`/product/${item.productSlug}`} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-inset">
         <div className="relative aspect-[4/3] overflow-hidden bg-sand-100">
-          <Image
-            src={imageUrl(item.image)}
+          <StoreImage
+            path={item.image}
             alt={pick(item.name, locale)}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"

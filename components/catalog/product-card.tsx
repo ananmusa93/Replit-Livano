@@ -1,8 +1,7 @@
-import Image from 'next/image';
 import { Heart } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { Rating } from '@/components/ui/rating';
-import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
 import { cn, formatPrice, pick, salePrice, type LocalizedText } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 import type { Product } from '@/lib/supabase/types';
@@ -28,8 +27,8 @@ export function ProductCard({
           aria-label={name}
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clay"
         >
-          <Image
-            src={imageUrl(product.image)}
+          <StoreImage
+            path={product.image}
             alt={name}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"

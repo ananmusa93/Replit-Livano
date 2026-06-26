@@ -43,6 +43,21 @@ lib/server/* (data-access seam)  ──►  Supabase (PostgreSQL + Storage, Irel
 - **Rendering:** Server Components by default (fast, SEO-friendly). Client Components only where
   interactivity is required (sliders, hover, language switch, mobile menu). Use ISR/static where possible.
 - **Data fetching** is centralized in `lib/server/*` so caching, source, and shape are controlled in one place.
+- **Seam status (DB-backed vs seed).** Each seam follows the same `fromSupabase` pattern (read when
+  `getSupabaseServer()` is configured; else seed; on error → seed; when configured, trust the DB even when empty).
+  - **DB-backed:** home sections (`home.ts`), catalog/category (`catalog.ts`), **blog posts** (`pages.ts` —
+    list/detail/related, *Slice 3*), **static pages + the blog-index chrome** (`pages.ts` — about/faq/contact/legal
+    via the `pages` table, plus `getBlogMeta`: hero/categories/newsletter, *Slice 4*).
+  - **Two fallback rules (on purpose):** blog *posts* are a COLLECTION → trust the DB even when empty (empty table →
+    empty blog; missing slug → `notFound`, never stale seed). Static *pages* are required SYSTEM SINGLETONS whose
+    routes always exist and whose getters are non-null → they fall back to `lib/data/pages.ts` when Supabase is
+    absent **or** the row is missing/errored, so the page always renders. The `pages`-row storage map is:
+    `title`←hero.title, `excerpt`←hero.intro, `banner_path`←hero.image, `seo`←{metaTitle,metaDescription,ogImage},
+    page-type-specific rest→`content` (jsonb); `lib/server/pages.ts` reconstructs each renderer shape from the row.
+  - **Seed sync:** `scripts/gen-pages-seed.mjs` compiles `lib/data/pages.ts` and emits the `pages` seed block into
+    `supabase/seed.sql` (delimited, idempotent `ON CONFLICT (slug) DO NOTHING`) so the DB seed always matches the
+    seam fallback byte-for-byte. Re-run it after editing `lib/data/pages.ts`.
+  - **Seed-only (pending later slices):** PDP (`product.ts` → Slice 5).
 
 ---
 
@@ -92,10 +107,44 @@ later phases extend. **i18n fields are `jsonb {he,en}`.** All tables get `id uui
 
 ## 5. Image & Media Strategy
 
-- Originals in **Supabase Storage** (`product-images` bucket, **private + signed URLs**).
+- Originals in a single **Supabase Storage `media` bucket** — one bucket for **all** website images (products, categories, collections, home, blog, pages, OG). Public read in Phase 1; **private + signed URLs** come with the admin phase. The registry (`0006`) is bucket-agnostic, so a second bucket (private docs/video) or a CDN/non-Supabase provider needs no redesign.
 - Delivery via **`next/image`** (AVIF/WebP, responsive `sizes`, lazy-load). CDN-friendly; Cloudflare in front later.
+  - Single stored **original**; all variants (format + responsive widths) are generated **on the fly at delivery**
+    by the Next image optimizer and CDN-cached — **no physical renditions in Storage**. The `media_renditions`
+    table stays schema-ready (empty) so a future Sharp pipeline can be added **without** a DB or call-site redesign.
+  - `next.config.mjs` `images` is tuned for this: `formats: [avif, webp]`, `minimumCacheTTL` 31 days (transforms are
+    metered on Vercel), and trimmed `deviceSizes`/`imageSizes` ladders (fewer billed transforms). See its comments.
+- **All content images render through one primitive — `components/ui/store-image.tsx` (`StoreImage`)** — never
+  `next/image` directly. It (1) routes `path` through the storage seam, (2) renders an **empty-safe placeholder**
+  instead of crashing on a null/empty source (`next/image` throws on empty `src` — real risk with nullable DB
+  columns), and (3) delegates to `next/image` for optimization. Future blur placeholders / Sharp renditions plug in
+  here once. **The only file importing `next/image` is `StoreImage` itself.**
 - All image access goes through **`lib/storage.ts`** (the storage seam) so the provider is swappable.
+- **Deliberate raw `<img>` exceptions** (not via `StoreImage`, all already empty-guarded): the PDP gallery
+  (rapid swap + lightbox), review media **blob** previews, and small already-lazy configurator thumbs (add-ons,
+  mattress). These are revisited when the PDP is data-wired (Slice 5) — not technical debt, a scoped follow-up.
 - During testing, seed data may use **Unsplash** URLs (configured in `next.config` `images.remotePatterns`).
+
+### Media Library ↔ StoreImage contract (LOCKED 2026-06-26)
+
+The owner-confirmed integration model (do not deviate without an explicit decision):
+
+1. **Path-by-value for Phase 1.** The CMS stores **only the `storage_path` string** of the selected asset in the
+   entity's existing image column (e.g. `products.image`, `blog_posts.cover`, `pages.banner_path`, `seo.ogImage`).
+   `media_assets.storage_path` is deliberately the *same* identifier `imageUrl()` resolves — so `StoreImage`
+   renders it with **no extra component work**. `*_asset_id` FK references are a possible future phase **only** if a
+   clear benefit appears; they would change the data layer (resolve id→path), **never** `StoreImage`.
+2. **`StoreImage` stays a pure presentation component** — it never queries the DB. Any asset metadata it needs
+   (notably **localized `alt`**) is resolved in the **data layer (`lib/server/*`)** and passed in as props. The
+   component contract is: *give it a `path` (+ `alt`), it resolves and renders.*
+3. **Media Library architecture stands:** one public `media` bucket, one stored original per asset, optimization at
+   delivery via `next/image`, the Library owns select/manage, and the DB holds **only references + metadata**.
+4. **Slice 6 (admin) wires the loop for every editor** — Products, Categories, Collections, Blog Posts, Static
+   Pages, Home, and SEO images. Selecting an asset must (a) save its `storage_path` into the field and
+   (b) upsert the `media_usages` row (keep "where used" / safe-delete accurate). The render side (this contract)
+   is already done; Slice 6 adds only the picker + save path.
+5. **Signed-URL evolution** (private bucket, later): resolve signed URLs **upstream in the RSC data layer** and pass
+   the result as `path` (the seam passes `http(s)` through). The seam absorbs it; `StoreImage` does not change.
 
 ---
 

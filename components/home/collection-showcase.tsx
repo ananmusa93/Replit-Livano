@@ -1,10 +1,9 @@
-import Image from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/lib/i18n/navigation';
 import { Container } from '@/components/ui/container';
 import { SectionHeading } from '@/components/ui/section-heading';
+import { StoreImage } from '@/components/ui/store-image';
 import { getCollections } from '@/lib/server/home';
-import { imageUrl } from '@/lib/storage';
 import { pick, type LocalizedText } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 
@@ -24,8 +23,8 @@ export async function CollectionShowcase() {
               href={`/rooms/${collection.slug}`}
               className="group relative aspect-[4/5] overflow-hidden rounded-2xl"
             >
-              <Image
-                src={imageUrl(collection.image)}
+              <StoreImage
+                path={collection.image}
                 alt={pick(collection.title as LocalizedText, locale)}
                 fill
                 sizes="(max-width: 768px) 100vw, 33vw"

@@ -1,10 +1,9 @@
-import Image from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/lib/i18n/navigation';
 import { Container } from '@/components/ui/container';
 import { SectionHeading } from '@/components/ui/section-heading';
+import { StoreImage } from '@/components/ui/store-image';
 import { getBlogPosts } from '@/lib/server/home';
-import { imageUrl } from '@/lib/storage';
 import { pick, type LocalizedText } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 
@@ -32,8 +31,8 @@ export async function BlogPreview() {
               className="group flex flex-col overflow-hidden rounded-2xl border border-sand-300 bg-white"
             >
               <div className="relative aspect-[16/10] overflow-hidden">
-                <Image
-                  src={imageUrl(post.cover)}
+                <StoreImage
+                  path={post.cover}
                   alt={pick(post.title as LocalizedText, locale)}
                   fill
                   sizes="(max-width: 768px) 100vw, 33vw"

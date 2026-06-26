@@ -1,11 +1,10 @@
-import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { Star } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { Container } from '@/components/ui/container';
 import { buttonClasses } from '@/components/ui/button';
+import { StoreImage } from '@/components/ui/store-image';
 import { getUgcPreviews } from '@/lib/server/home';
-import { imageUrl } from '@/lib/storage';
 
 export async function CommunityUgc() {
   const t = await getTranslations('home.community');
@@ -24,7 +23,7 @@ export async function CommunityUgc() {
               key={item.id}
               className="relative aspect-[3/4] w-56 flex-shrink-0 snap-start overflow-hidden rounded-2xl sm:w-64"
             >
-              <Image src={imageUrl(item.image)} alt={item.author} fill sizes="256px" className="object-cover" />
+              <StoreImage path={item.image} alt={item.author} fill sizes="256px" className="object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 flex items-center justify-between p-4 text-white">
                 <span className="text-sm font-medium">@{item.author}</span>

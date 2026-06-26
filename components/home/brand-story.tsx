@@ -1,9 +1,9 @@
-import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { Check } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { Container } from '@/components/ui/container';
 import { buttonClasses } from '@/components/ui/button';
+import { StoreImage } from '@/components/ui/store-image';
 
 const STORY_IMAGE =
   'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=1100&q=80';
@@ -17,7 +17,7 @@ export async function BrandStory() {
       <Container>
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div className="relative aspect-[5/4] overflow-hidden rounded-2xl">
-            <Image src={STORY_IMAGE} alt={t('title')} fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+            <StoreImage path={STORY_IMAGE} alt={t('title')} fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
           </div>
           <div className="space-y-5">
             <h2 className="font-serif text-3xl text-ink md:text-4xl">{t('title')}</h2>

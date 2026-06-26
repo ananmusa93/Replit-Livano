@@ -1,8 +1,7 @@
-import Image from 'next/image';
 import { Home, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { Container } from '@/components/ui/container';
-import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
 import type { Locale } from '@/lib/i18n/routing';
 
 /** Shared hero for all secondary pages: breadcrumb + title (+ intro, + banner). */
@@ -48,7 +47,7 @@ export function PageHero({
   if (onImage) {
     return (
       <section className="relative overflow-hidden">
-        <Image src={imageUrl(image)} alt="" fill priority sizes="100vw" className="object-cover" />
+        <StoreImage path={image} alt="" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-ink/55" />
         <Container className="relative py-16 sm:py-24">
           {crumb}

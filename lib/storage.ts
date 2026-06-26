@@ -7,7 +7,7 @@
  *   (Phase 1 uses public read for simplicity; signed URLs come with the admin phase.)
  */
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const BUCKET = 'product-images';
+const BUCKET = 'media';
 
 export function imageUrl(pathOrUrl: string | null | undefined): string {
   if (!pathOrUrl) return '';

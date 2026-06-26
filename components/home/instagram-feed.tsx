@@ -1,9 +1,8 @@
-import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { Instagram } from 'lucide-react';
 import { Container } from '@/components/ui/container';
+import { StoreImage } from '@/components/ui/store-image';
 import { getInstagramPosts } from '@/lib/server/home';
-import { imageUrl } from '@/lib/storage';
 import { siteConfig } from '@/lib/config/site';
 
 export async function InstagramFeed() {
@@ -33,8 +32,8 @@ export async function InstagramFeed() {
               rel="noopener noreferrer"
               className="group relative aspect-square w-28 flex-shrink-0 snap-start overflow-hidden rounded-full border-2 border-sand-300 sm:w-32"
             >
-              <Image
-                src={imageUrl(post.image)}
+              <StoreImage
+                path={post.image}
                 alt="Instagram post"
                 fill
                 sizes="128px"

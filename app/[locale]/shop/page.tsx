@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { setRequestLocale } from 'next-intl/server';
 import type { Locale } from '@/lib/i18n/routing';
 import { Link } from '@/lib/i18n/navigation';
@@ -7,7 +6,7 @@ import { getProductsCatalog } from '@/lib/server/catalog';
 import { getCategories, getCollections } from '@/lib/server/home';
 import { pageMetadata } from '@/lib/server/pages';
 import { pick } from '@/lib/utils';
-import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
 import { CategoryHero } from '@/components/catalog/category-hero';
 import { CategoryCard } from '@/components/catalog/category-card';
 import { CatalogToolbar } from '@/components/catalog/catalog-toolbar';
@@ -133,8 +132,8 @@ export default async function ShopPage({ params, searchParams }: Props) {
                 href="/shop"
                 className="group relative block aspect-[3/2] overflow-hidden rounded-2xl border border-sand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
               >
-                <Image
-                  src={imageUrl(col.image)}
+                <StoreImage
+                  path={col.image}
                   alt={pick(col.title, params.locale)}
                   fill
                   sizes="(max-width: 768px) 100vw, 33vw"

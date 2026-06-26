@@ -1,11 +1,10 @@
 'use client';
 
-import Image from 'next/image';
 import { Minus, Plus, Trash2, Pencil } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { useCart } from '@/lib/cart/context';
 import { pick, formatPrice } from '@/lib/utils';
-import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
 import type { CartItem } from '@/lib/cart/types';
 import type { Locale } from '@/lib/i18n/routing';
 
@@ -25,8 +24,8 @@ export function CartItemRow({ item, locale }: Props) {
       {/* Image */}
       <Link href={`/product/${item.productSlug}`} className="shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 rounded-xl">
         <div className="relative h-24 w-24 overflow-hidden rounded-xl bg-sand-100 sm:h-28 sm:w-28">
-          <Image
-            src={imageUrl(item.image)}
+          <StoreImage
+            path={item.image}
             alt={pick(item.name, locale)}
             fill
             sizes="112px"

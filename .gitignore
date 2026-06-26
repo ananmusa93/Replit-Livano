@@ -43,6 +43,11 @@ Thumbs.db
 *.sql
 *.sql.gz
 *.zip
+# …but the project's OWN Supabase migrations + seed MUST be committed
+# (the broad *.sql rule above is only for the WordPress dump).
+!supabase/migrations/
+!supabase/migrations/*.sql
+!supabase/seed.sql
 # Reference screenshots of the current site
 Screenshot*.png
 /reference/

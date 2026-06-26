@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { setRequestLocale } from 'next-intl/server';
 import type { Locale } from '@/lib/i18n/routing';
 import { getAboutPage, pageMetadata } from '@/lib/server/pages';
 import { pick } from '@/lib/utils';
-import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
 import { Container } from '@/components/ui/container';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { PageHero } from '@/components/pages/page-hero';
@@ -48,8 +47,8 @@ export default async function AboutPage({ params }: Props) {
             </div>
             {data.story.image && (
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-sand-200">
-                <Image
-                  src={imageUrl(data.story.image)}
+                <StoreImage
+                  path={data.story.image}
                   alt=""
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"

@@ -1,7 +1,6 @@
-import Image from 'next/image';
+import { StoreImage } from '@/components/ui/store-image';
 import { Link } from '@/lib/i18n/navigation';
 import { pick, formatPrice, salePrice } from '@/lib/utils';
-import { imageUrl } from '@/lib/storage';
 import type { Product } from '@/lib/supabase/types';
 import type { Locale } from '@/lib/i18n/routing';
 
@@ -36,8 +35,8 @@ export function CrossSell({ products, locale, heading }: Props) {
                     {p.discountPct}% {isRtl ? 'הנחה' : 'off'}
                   </span>
                 )}
-                <Image
-                  src={imageUrl(p.image)}
+                <StoreImage
+                  path={p.image}
                   alt={name}
                   fill
                   sizes="(max-width: 640px) 50vw, 25vw"

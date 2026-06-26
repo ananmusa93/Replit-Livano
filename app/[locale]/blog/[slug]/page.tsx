@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Link } from '@/lib/i18n/navigation';
@@ -7,6 +6,7 @@ import type { Locale } from '@/lib/i18n/routing';
 import { getBlogPost, getRelatedPosts } from '@/lib/server/pages';
 import { pick } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
 import { Container } from '@/components/ui/container';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { PageHero } from '@/components/pages/page-hero';
@@ -86,8 +86,8 @@ export default async function BlogArticlePage({ params }: Props) {
                   className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white transition-all duration-200 hover:-translate-y-1 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
                 >
                   <div className="relative aspect-[16/10] overflow-hidden">
-                    <Image
-                      src={imageUrl(rel.cover)}
+                    <StoreImage
+                      path={rel.cover}
                       alt={pick(rel.title, locale)}
                       fill
                       sizes="(max-width: 768px) 100vw, 33vw"

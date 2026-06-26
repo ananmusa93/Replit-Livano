@@ -5,7 +5,9 @@ import type { BlogPost } from '@/lib/supabase/types';
 import type { PageSEO } from '@/lib/data/pages';
 import type { Locale } from '@/lib/i18n/routing';
 import { pick } from '@/lib/utils';
+import type { LocalizedText } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
+import { getSupabaseServer } from '@/lib/supabase/server';
 
 /**
  * Shared metadata builder for secondary pages: bilingual title/description,
@@ -28,41 +30,241 @@ export function pageMetadata(seo: PageSEO, locale: Locale, slug: string): Metada
 }
 
 /**
- * Data-access seam for the secondary (content) pages. Seed-driven now; swap the
- * bodies for a Supabase-backed source later without changing the page components.
- * Async to match the rest of the server layer + a future remote source.
+ * Data-access seam for the secondary (content) pages.
+ *
+ * Both blog POSTS and the static-page CONTENT are DB-backed with a seed fallback.
+ *
+ * Two different fallback rules, on purpose:
+ *  - Blog POSTS are a COLLECTION → "trust the DB even when empty" (an empty table
+ *    renders an empty blog; a missing slug → null/notFound, never stale seed).
+ *  - Static PAGES (about/faq/contact/legal + the blog index chrome) are required
+ *    SYSTEM SINGLETONS whose routes always exist and whose getters are non-null →
+ *    they fall back to seed when Supabase is absent OR the row is missing/errored,
+ *    so the page always renders. `lib/data/pages.ts` is that bootstrap fallback;
+ *    once the `pages` table is seeded/edited it is the source of truth.
+ *
+ * Storage model (migration 0003 `pages`): `title` ← hero.title, `excerpt` ←
+ * hero.intro, `banner_path` ← hero.image, `seo` ← {metaTitle, metaDescription,
+ * ogImage}, and the page-type-specific rest in `content` (jsonb). The reconstruct
+ * helpers below rebuild each renderer shape from that row.
  */
 
-export async function getAboutPage() {
-  return pages.aboutData;
+const EMPTY: LocalizedText = { he: '', en: '' };
+
+/** Read one published `pages` row by slug. Returns null when not configured,
+ *  on a query error, or when the row is absent — callers then use seed. */
+async function getPageRow(slug: string): Promise<Row | null> {
+  const supabase = getSupabaseServer();
+  if (!supabase) return null; // not configured (seed-only) → caller uses seed
+  try {
+    const { data, error } = await supabase
+      .from('pages')
+      .select('*')
+      .eq('slug', slug)
+      .eq('status', 'published')
+      .maybeSingle();
+    if (error) {
+      console.error(`[pages] pages row failed for "${slug}": ${error.message}`);
+      return null;
+    }
+    return (data as Row) ?? null;
+  } catch (err) {
+    console.error(`[pages] pages row threw for "${slug}":`, err);
+    return null;
+  }
 }
-export async function getFaqPage() {
-  return pages.faqData;
+
+/** Row → integrated SEO (the `seo` jsonb; metaTitle falls back to the page title). */
+function pageSeo(r: Row): PageSEO {
+  const s = (r.seo ?? {}) as Record<string, any>;
+  return {
+    title: s.metaTitle ?? r.title ?? EMPTY,
+    description: s.metaDescription ?? EMPTY,
+    ogImage: s.ogImage ?? undefined,
+  };
 }
-export async function getContactPage() {
-  return pages.contactData;
+
+/** Row → page hero (title/intro/image from the first-class columns). */
+function pageHero(r: Row): pages.PageHeroData {
+  return {
+    title: r.title ?? EMPTY,
+    intro: r.excerpt ?? undefined,
+    image: r.banner_path ?? undefined,
+  };
 }
-export async function getLegalPage(slug: string) {
+
+export async function getAboutPage(): Promise<pages.AboutData> {
+  const r = await getPageRow('about');
+  if (!r) return pages.aboutData;
+  const c = (r.content ?? {}) as Record<string, any>;
+  return {
+    seo: pageSeo(r),
+    hero: pageHero(r),
+    story: c.story ?? pages.aboutData.story,
+    values: c.values ?? pages.aboutData.values,
+    whyChoose: c.whyChoose ?? pages.aboutData.whyChoose,
+    cta: c.cta ?? pages.aboutData.cta,
+  };
+}
+
+export async function getFaqPage(): Promise<pages.FaqData> {
+  const r = await getPageRow('faq');
+  if (!r) return pages.faqData;
+  const c = (r.content ?? {}) as Record<string, any>;
+  return {
+    seo: pageSeo(r),
+    hero: pageHero(r),
+    categories: c.categories ?? pages.faqData.categories,
+  };
+}
+
+export async function getContactPage(): Promise<pages.ContactData> {
+  const r = await getPageRow('contact');
+  if (!r) return pages.contactData;
+  const c = (r.content ?? {}) as Record<string, any>;
+  return {
+    seo: pageSeo(r),
+    hero: pageHero(r),
+    subjects: c.subjects ?? pages.contactData.subjects,
+    hours: c.hours ?? pages.contactData.hours,
+    mapEmbedSrc: c.mapEmbedSrc ?? undefined,
+  };
+}
+
+export async function getLegalPage(slug: string): Promise<pages.LegalPageData | null> {
+  const r = await getPageRow(slug);
+  if (r) {
+    const c = (r.content ?? {}) as Record<string, any>;
+    return {
+      slug: r.slug,
+      seo: pageSeo(r),
+      hero: pageHero(r),
+      sections: c.sections ?? [],
+      updated: c.updated ?? undefined,
+      support: c.support ?? undefined,
+    };
+  }
+  // Not configured / missing row → seed (system page must still render).
   return pages.legalPages[slug] ?? null;
 }
+
 export function legalSlugs(): string[] {
   return Object.keys(pages.legalPages);
 }
 
-export async function getBlogMeta() {
-  return pages.blogMeta;
+export async function getBlogMeta(): Promise<typeof pages.blogMeta> {
+  const r = await getPageRow('blog');
+  if (!r) return pages.blogMeta;
+  const c = (r.content ?? {}) as Record<string, any>;
+  return {
+    seo: pageSeo(r),
+    hero: pageHero(r),
+    categories: c.categories ?? pages.blogMeta.categories,
+    newsletter: c.newsletter ?? pages.blogMeta.newsletter,
+  };
 }
+
+/* ── Blog posts: DB-backed (blog_posts) with seed fallback ─────────────────
+ * Mirrors lib/server/home.ts: reads from Supabase when configured; on no-env
+ * or any query error, falls back to in-repo seed so the site always renders.
+ * When configured, the DB is trusted even when empty (an empty table → an empty
+ * blog, never stale seed). The card mapping matches home.ts `getBlogPosts`.   */
+
+type Row = Record<string, any>;
+
+async function fromSupabase<T>(
+  table: string,
+  map: (rows: Row[]) => T,
+  fallback: T,
+  build?: (q: any) => any,
+): Promise<T> {
+  const supabase = getSupabaseServer();
+  if (!supabase) return fallback; // not configured (seed-only) → seed renders
+  try {
+    let query = supabase.from(table).select('*');
+    if (build) query = build(query);
+    const { data, error } = await query;
+    if (error) {
+      console.error(`[pages] supabase query failed for "${table}": ${error.message}`);
+      return fallback;
+    }
+    return map((data ?? []) as Row[]);
+  } catch (err) {
+    console.error(`[pages] supabase query threw for "${table}":`, err);
+    return fallback;
+  }
+}
+
+/** DB row → blog card. (Same shape as home.ts `getBlogPosts`.) */
+function mapBlogCard(r: Row): BlogPost {
+  return {
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    excerpt: r.excerpt,
+    cover: r.cover_path,
+    date: r.published_at,
+  };
+}
+
+/** DB row → full article (card fields + category/readMinutes/body). Defensive
+ *  defaults so a partially-seeded row renders an empty article, never crashes. */
+function mapBlogDetail(r: Row): BlogPostDetail {
+  return {
+    ...mapBlogCard(r),
+    category: r.category ?? { he: '', en: '' },
+    readMinutes: r.read_minutes ?? 0,
+    body: (r.body ?? []) as pages.BlogArticleBody['body'],
+  };
+}
+
 export async function getBlogList(): Promise<BlogPost[]> {
-  return seed.blogPosts;
+  return fromSupabase(
+    'blog_posts',
+    (rows) => rows.map(mapBlogCard),
+    seed.blogPosts,
+    (q) => q.eq('status', 'published').order('published_at', { ascending: false }),
+  );
 }
 
 export type BlogPostDetail = BlogPost & pages.BlogArticleBody;
 export async function getBlogPost(slug: string): Promise<BlogPostDetail | null> {
+  const supabase = getSupabaseServer();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('blog_posts')
+        .select('*')
+        .eq('slug', slug)
+        .eq('status', 'published')
+        .maybeSingle();
+      if (error) {
+        console.error(`[pages] blog_posts detail failed for "${slug}": ${error.message}`);
+      } else {
+        // Configured: trust the DB. A missing slug → null (→ notFound), not seed.
+        return data ? mapBlogDetail(data as Row) : null;
+      }
+    } catch (err) {
+      console.error(`[pages] blog_posts detail threw for "${slug}":`, err);
+    }
+  }
+  // Not configured (or query error) → seed fallback (slug post + article body).
   const post = seed.blogPosts.find((p) => p.slug === slug);
   const article = pages.blogArticles[slug];
   if (!post || !article) return null;
   return { ...post, ...article };
 }
+
 export async function getRelatedPosts(slug: string, limit = 3): Promise<BlogPost[]> {
-  return seed.blogPosts.filter((p) => p.slug !== slug).slice(0, limit);
+  return fromSupabase(
+    'blog_posts',
+    (rows) => rows.map(mapBlogCard),
+    seed.blogPosts.filter((p) => p.slug !== slug).slice(0, limit),
+    (q) =>
+      q
+        .eq('status', 'published')
+        .neq('slug', slug)
+        .order('published_at', { ascending: false })
+        .limit(limit),
+  );
 }

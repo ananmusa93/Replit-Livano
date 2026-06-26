@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { buttonClasses } from '@/components/ui/button';
+import { StoreImage } from '@/components/ui/store-image';
 import { cn } from '@/lib/utils';
 
 export type HeroSlideView = {
@@ -39,8 +39,8 @@ export function Hero({ slides }: { slides: HeroSlideView[] }) {
           )}
           aria-hidden={i !== index}
         >
-          <Image
-            src={slide.image}
+          <StoreImage
+            path={slide.image}
             alt={slide.headline}
             fill
             priority={i === 0}

@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { setRequestLocale } from 'next-intl/server';
 import type { Locale } from '@/lib/i18n/routing';
 import { getBlogMeta, getBlogList, pageMetadata } from '@/lib/server/pages';
 import { pick } from '@/lib/utils';
-import { imageUrl } from '@/lib/storage';
 import { Link } from '@/lib/i18n/navigation';
+import { StoreImage } from '@/components/ui/store-image';
 import { Container } from '@/components/ui/container';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { PageHero } from '@/components/pages/page-hero';
@@ -54,8 +53,8 @@ export default async function BlogPage({ params }: Props) {
               className="group grid items-center gap-8 transition-all duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 lg:grid-cols-2"
             >
               <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-sand-200">
-                <Image
-                  src={imageUrl(featured.cover)}
+                <StoreImage
+                  path={featured.cover}
                   alt={pick(featured.title, locale)}
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
@@ -104,8 +103,8 @@ export default async function BlogPage({ params }: Props) {
                   className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white transition-all duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
                 >
                   <div className="relative aspect-[16/10] overflow-hidden">
-                    <Image
-                      src={imageUrl(post.cover)}
+                    <StoreImage
+                      path={post.cover}
                       alt={pick(post.title, locale)}
                       fill
                       sizes="(max-width: 768px) 100vw, 33vw"

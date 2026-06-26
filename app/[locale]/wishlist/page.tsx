@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
 import { Heart, ShoppingBag } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { Link } from '@/lib/i18n/navigation';
