@@ -1,6 +1,7 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
 import { getSupabaseServer } from '@/lib/supabase/server';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import type { Profile } from '@/lib/supabase/types';
 import { hasCapability, type Capability } from '@/lib/config/permissions';
 
@@ -20,6 +21,39 @@ export type AdminSession = { id: string; profile: Profile };
  * Read-only — safe to call from Server Components / layouts (no cookie writes;
  * middleware refreshes the session). Returns null when Supabase isn't configured.
  */
+/**
+ * Read a staff member's profile via the SERVICE-ROLE client (RLS-independent),
+ * keyed by an ALREADY-AUTHENTICATED user id. The user's own RLS-protected row
+ * (policy "profiles read own": auth.uid() = id) is NOT reliably readable inside
+ * the same request that established the session — the session JWT isn't attached
+ * to the immediately-following PostgREST read, so auth.uid() is NULL, the read
+ * returns 0 rows, and the gate produces a false "inactive". The authorization
+ * read therefore goes through the admin client — the deterministic source of
+ * truth 0002's design already prescribes. Safe: the caller has verified the user
+ * (signInWithPassword / getUser); we only ever read THAT user's own row, by id.
+ * Returns null on any failure (e.g. service role not configured).
+ */
+export async function readAdminProfile(userId: string): Promise<Profile | null> {
+  try {
+    const admin = getSupabaseAdmin();
+    const { data } = await admin
+      .from('profiles')
+      .select('id, email, full_name, role, is_active')
+      .eq('id', userId)
+      .maybeSingle();
+    if (!data) return null;
+    return {
+      id: data.id,
+      email: data.email,
+      fullName: data.full_name,
+      role: data.role,
+      isActive: data.is_active,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function getAdminUser(): Promise<AdminSession | null> {
   const supabase = getSupabaseServer();
   if (!supabase) return null;
@@ -30,23 +64,10 @@ export async function getAdminUser(): Promise<AdminSession | null> {
   } = await supabase.auth.getUser();
   if (error || !user) return null;
 
-  const { data, error: pErr } = await supabase
-    .from('profiles')
-    .select('id, email, full_name, role, is_active')
-    .eq('id', user.id)
-    .single();
-  if (pErr || !data || !data.is_active) return null;
+  const profile = await readAdminProfile(user.id);
+  if (!profile || !profile.isActive) return null;
 
-  return {
-    id: user.id,
-    profile: {
-      id: data.id,
-      email: data.email,
-      fullName: data.full_name,
-      role: data.role,
-      isActive: data.is_active,
-    },
-  };
+  return { id: user.id, profile };
 }
 
 /** Require an authenticated, active admin; redirects to /admin/login otherwise. */

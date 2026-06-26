@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { getSupabaseServerAction } from '@/lib/supabase/server';
+import { readAdminProfile } from '@/lib/auth/admin';
 
 /** Result of an auth action: `undefined` = success (a redirect follows), else an error message. */
 export type AuthResult = { error: string } | undefined;
@@ -22,13 +23,31 @@ export async function signInAdmin(_prev: AuthResult, formData: FormData): Promis
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.user) return { error: 'Incorrect email or password.' };
 
-  // Only active staff profiles may enter the admin.
-  const { data: profile } = await supabase
+  // Authorization read via the SERVICE-ROLE client (RLS-independent) — see
+  // readAdminProfile: the session JWT isn't reliably attached to a PostgREST read
+  // in the SAME action that just signed in, so the RLS self-read returns 0 rows and
+  // produces a false "inactive". Key strictly by the just-verified user id.
+  const profile = await readAdminProfile(data.user.id);
+
+  // TEMP diagnostic (remove once confirmed): compares DB truth (admin read) with
+  // what the RLS session read sees. Visible in Vercel → Project → Logs.
+  const rls = await supabase
     .from('profiles')
     .select('role, is_active')
     .eq('id', data.user.id)
-    .single();
-  if (!profile || !profile.is_active) {
+    .maybeSingle();
+  console.error(
+    '[admin-login-diag] ' +
+      JSON.stringify({
+        userId: data.user.id,
+        adminRead: profile ? { role: profile.role, isActive: profile.isActive } : null,
+        rlsRead: rls.data ?? null,
+        rlsError: rls.error?.message ?? null,
+      }),
+  );
+
+  // Only active staff profiles may enter the admin.
+  if (!profile || !profile.isActive) {
     await supabase.auth.signOut();
     return { error: 'This account is inactive or not authorized for the admin.' };
   }
