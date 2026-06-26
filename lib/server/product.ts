@@ -1,32 +1,155 @@
+import { getSupabaseServer } from '@/lib/supabase/server';
 import * as seed from '@/lib/data/seed';
 import {
   buildDetailFromCatalog,
   getSeedProductDetail,
   productDetails,
 } from '@/lib/data/products-detail-seed';
-import type { ProductDetail } from '@/lib/configurator/types';
+import type { Product } from '@/lib/supabase/types';
+import type { ProductDetail, ProductReview, ProductTab } from '@/lib/configurator/types';
 
 /**
- * Resolve a product's full detail (configurator included).
+ * Resolve a product's full detail (configurator included), DB-backed with a seed fallback.
  *
- * Phase 1: seed-driven. An explicitly seeded product wins; otherwise we build a
- * working detail from the catalog product (default bed configurator) so every
- * /product/[slug] link renders. Supabase-backed lookup arrives with the admin phase.
+ * Fallback rule — mirrors lib/server/pages.ts `getBlogPost` (a COLLECTION):
+ *  - Supabase configured + query ok  → the DB is authoritative for EXISTENCE.
+ *    A published row is hydrated; a missing slug returns null (→ notFound), never
+ *    a phantom seed product. The shop listing (lib/server/catalog.ts) is already
+ *    DB-authoritative, so only DB products are ever linked once the DB is live.
+ *  - Not configured (seed-only mode) OR a query error → in-repo seed so every
+ *    /product/[slug] link still renders (explicit detail → catalog-built default).
+ *
+ * Hydration model: a DB product is built from the default template baseline
+ * (`buildDetailFromCatalog` → consistent price math + the default configurator),
+ * then real DB data is overlaid where present (head columns, gallery from
+ * product_images, tabs/reviews from their tables). The per-product configurator
+ * OPTION data (option_groups/options/fabrics) is authored in the admin editor
+ * (Slice 6); until then a DB product uses the default-template `groups`, so this
+ * loader never fabricates a speculative generic→specialized option mapping.
  */
+
+type Row = Record<string, any>;
+
+/** DB `products` row → catalog Product (the baseline `buildDetailFromCatalog` needs). */
+function rowToCatalogProduct(r: Row): Product {
+  return {
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    image: r.image_path,
+    basePrice: Number(r.base_price),
+    discountPct: r.discount_pct ?? null,
+    rating: Number(r.rating ?? 0),
+    reviewCount: r.review_count ?? 0,
+    isBestSeller: r.is_best_seller ?? false,
+  };
+}
+
+/** DB `product_tabs` row → ProductTab. (bullets/showDimensions are template-only.) */
+function mapTab(r: Row): ProductTab {
+  return {
+    id: r.id,
+    label: r.title,
+    body: r.body ?? undefined,
+  };
+}
+
+/** DB `product_reviews` row → ProductReview. */
+function mapReview(r: Row): ProductReview {
+  return {
+    id: r.id,
+    name: r.author,
+    rating: r.rating ?? 5,
+    text: r.body ?? { he: '', en: '' },
+  };
+}
+
+/** Hydrate a full ProductDetail from a published `products` row + its related data. */
+async function hydrateDetail(supabase: NonNullable<ReturnType<typeof getSupabaseServer>>, product: Row): Promise<ProductDetail> {
+  const id = product.id as string;
+
+  // Gallery + content in parallel; each degrades to [] on its own error.
+  const [imagesRes, tabsRes, reviewsRes] = await Promise.all([
+    supabase.from('product_images').select('storage_path').eq('product_id', id).order('position'),
+    supabase.from('product_tabs').select('*').eq('product_id', id).eq('is_visible', true).order('position'),
+    supabase
+      .from('product_reviews')
+      .select('*')
+      .eq('product_id', id)
+      .eq('is_visible', true)
+      .order('created_at', { ascending: false }),
+  ]);
+
+  const base = buildDetailFromCatalog(rowToCatalogProduct(product));
+  const images = (imagesRes.data ?? []).map((r: Row) => r.storage_path).filter(Boolean);
+  const tabs = (tabsRes.data ?? []).map(mapTab);
+  const reviews = (reviewsRes.data ?? []).map(mapReview);
+  const productionDays =
+    product.production_days_min != null && product.production_days_max != null
+      ? ([product.production_days_min, product.production_days_max] as [number, number])
+      : base.productionDays;
+
+  return {
+    ...base,
+    sku: product.sku ?? base.sku,
+    subtitle: product.subtitle ?? undefined,
+    description: product.description ?? base.description,
+    deliveryDays: product.delivery_days ?? base.deliveryDays,
+    productionDays,
+    highlights: product.highlights ?? base.highlights,
+    gallery: images.length ? images : base.gallery,
+    tabs: tabs.length ? tabs : base.tabs,
+    reviews: reviews.length ? reviews : base.reviews,
+    // groups: base.groups (default configurator) until Slice 6 seeds per-product options.
+  };
+}
+
 export async function getProductDetail(slug: string): Promise<ProductDetail | null> {
-  // 1. Explicit seed
+  const supabase = getSupabaseServer();
+  if (supabase) {
+    try {
+      const { data: product, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('slug', slug)
+        .eq('status', 'published')
+        .maybeSingle();
+      if (error) {
+        console.error(`[product] products lookup failed for "${slug}": ${error.message}`);
+        // fall through to seed (never break the page on a transient error)
+      } else {
+        // Configured + ok: trust the DB. A missing slug → null (notFound), not seed.
+        return product ? await hydrateDetail(supabase, product) : null;
+      }
+    } catch (err) {
+      console.error(`[product] detail load threw for "${slug}":`, err);
+      // fall through to seed
+    }
+  }
+
+  // Not configured (seed-only) or a query error → seed fallback.
   const explicit = getSeedProductDetail(slug);
   if (explicit) return explicit;
-
-  // 2. Build from a catalog product
   const catalogProduct = seed.bestSellers.find((p) => p.slug === slug);
   if (catalogProduct) return buildDetailFromCatalog(catalogProduct);
-
   return null;
 }
 
-/** Known detail slugs (explicit seeds + catalog products) — for static params. */
+/** Published product slugs — for static params + the sitemap. DB when configured. */
 export async function getDetailSlugs(): Promise<string[]> {
+  const supabase = getSupabaseServer();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.from('products').select('slug').eq('status', 'published');
+      if (error) {
+        console.error(`[product] slug list failed: ${error.message}`);
+      } else if (data) {
+        return data.map((r: Row) => r.slug);
+      }
+    } catch (err) {
+      console.error('[product] slug list threw:', err);
+    }
+  }
   const explicit = Object.keys(productDetails);
   const catalog = seed.bestSellers.map((p) => p.slug);
   return Array.from(new Set([...explicit, ...catalog]));

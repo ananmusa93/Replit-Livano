@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart, Search, X } from 'lucide-react';
 import type { Locale } from '@/lib/i18n/routing';
 import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
 
 export function ProductGallery({
   images,
@@ -69,7 +70,7 @@ export function ProductGallery({
     <div>
       {/* Main image */}
       <div
-        className="relative touch-pan-y select-none overflow-hidden rounded-2xl border border-sand-200 bg-white"
+        className="relative aspect-[4/5] touch-pan-y select-none overflow-hidden rounded-2xl border border-sand-200 bg-white sm:aspect-[4/3]"
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
@@ -87,11 +88,14 @@ export function ProductGallery({
           <Heart className={`h-4 w-4 transition-colors sm:h-5 sm:w-5 ${liked ? 'fill-clay text-clay' : 'text-ink'}`} />
         </button>
 
-        {activeSrc ? (
-          <img src={activeSrc} alt={name} className="aspect-[4/5] w-full object-cover sm:aspect-[4/3]" />
-        ) : (
-          <div className="aspect-[4/5] w-full bg-sand-100 sm:aspect-[4/3]" />
-        )}
+        <StoreImage
+          path={gallery[active]}
+          alt={name}
+          fill
+          priority={active === 0}
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          className="object-cover"
+        />
 
         {gallery.length > 1 && (
           <>
@@ -146,11 +150,11 @@ export function ProductGallery({
               key={i}
               onClick={() => setActive(i)}
               aria-label={locale === 'he' ? `תמונה ${i + 1}` : `Image ${i + 1}`}
-              className={`overflow-hidden rounded-xl border-2 transition-all duration-150 hover:opacity-90 active:scale-95 ${focusRing} ${
+              className={`relative aspect-square overflow-hidden rounded-xl border-2 transition-all duration-150 hover:opacity-90 active:scale-95 ${focusRing} ${
                 active === i ? 'border-clay' : 'border-sand-200 hover:border-clay/40'
               }`}
             >
-              <img src={imageUrl(src)} alt="" className="aspect-square w-full object-cover" loading="lazy" />
+              <StoreImage path={src} alt="" fill sizes="(min-width: 1024px) 10vw, 20vw" className="object-cover" />
             </button>
           ))}
         </div>

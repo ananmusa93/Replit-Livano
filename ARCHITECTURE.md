@@ -47,7 +47,9 @@ lib/server/* (data-access seam)  ──►  Supabase (PostgreSQL + Storage, Irel
   `getSupabaseServer()` is configured; else seed; on error → seed; when configured, trust the DB even when empty).
   - **DB-backed:** home sections (`home.ts`), catalog/category (`catalog.ts`), **blog posts** (`pages.ts` —
     list/detail/related, *Slice 3*), **static pages + the blog-index chrome** (`pages.ts` — about/faq/contact/legal
-    via the `pages` table, plus `getBlogMeta`: hero/categories/newsletter, *Slice 4*).
+    via the `pages` table, plus `getBlogMeta`: hero/categories/newsletter, *Slice 4*), **the PDP**
+    (`product.ts` — `getProductDetail`/`getDetailSlugs` from `products` + `product_images`/`product_tabs`/
+    `product_reviews`, *Slice 5*).
   - **Two fallback rules (on purpose):** blog *posts* are a COLLECTION → trust the DB even when empty (empty table →
     empty blog; missing slug → `notFound`, never stale seed). Static *pages* are required SYSTEM SINGLETONS whose
     routes always exist and whose getters are non-null → they fall back to `lib/data/pages.ts` when Supabase is
@@ -57,7 +59,13 @@ lib/server/* (data-access seam)  ──►  Supabase (PostgreSQL + Storage, Irel
   - **Seed sync:** `scripts/gen-pages-seed.mjs` compiles `lib/data/pages.ts` and emits the `pages` seed block into
     `supabase/seed.sql` (delimited, idempotent `ON CONFLICT (slug) DO NOTHING`) so the DB seed always matches the
     seam fallback byte-for-byte. Re-run it after editing `lib/data/pages.ts`.
-  - **Seed-only (pending later slices):** PDP (`product.ts` → Slice 5).
+    The PDP overlays real DB content (head columns, gallery, tabs, reviews) onto a default-template baseline
+    (`buildDetailFromCatalog` → consistent price math + the default configurator groups); per-product configurator
+    OPTION data is authored in the admin editor (Slice 6), so the loader never fabricates a generic→specialized
+    option mapping. Like the blog, the PDP is a COLLECTION: when configured, the DB is authoritative for existence
+    (published row → hydrate; missing slug → `notFound`, never a phantom seed product).
+  - **Seed-only (pending later slices):** none — all read seams are DB-backed; per-product configurator options
+    + the admin write/editor surface land in Slice 6.
 
 ---
 
@@ -121,8 +129,11 @@ later phases extend. **i18n fields are `jsonb {he,en}`.** All tables get `id uui
   here once. **The only file importing `next/image` is `StoreImage` itself.**
 - All image access goes through **`lib/storage.ts`** (the storage seam) so the provider is swappable.
 - **Deliberate raw `<img>` exceptions** (not via `StoreImage`, all already empty-guarded): the PDP gallery
-  (rapid swap + lightbox), review media **blob** previews, and small already-lazy configurator thumbs (add-ons,
-  mattress). These are revisited when the PDP is data-wired (Slice 5) — not technical debt, a scoped follow-up.
+  **lightbox** (on-demand full-res, interaction-gated, `object-contain`, never the LCP), review media **blob**
+  previews, and small already-lazy configurator thumbs (add-ons, mattress). The PDP gallery **main image +
+  thumbnails were migrated to `StoreImage`** in *Slice 5* (main = `fill` + `priority` on the first frame +
+  `sizes="(min-width:1024px) 50vw, 100vw"`; thumbs = `fill`, lazy, `10vw/20vw`) — only the lightbox stays raw.
+  None are technical debt — each is a scoped, justified exception.
 - During testing, seed data may use **Unsplash** URLs (configured in `next.config` `images.remotePatterns`).
 
 ### Media Library ↔ StoreImage contract (LOCKED 2026-06-26)
@@ -152,9 +163,14 @@ The owner-confirmed integration model (do not deviate without an explicit decisi
 
 - **Metadata API** per route/locale (title, description, canonical, OG/Twitter).
 - **hreflang** alternates + `x-default`.
-- **Structured data (JSON-LD):** `Organization` + `WebSite` (home), `Product` + `AggregateRating` (PDP, later),
+- **Structured data (JSON-LD):** `Organization` + `WebSite` (home), `Product` + `AggregateRating` (PDP),
   `BreadcrumbList`, `Article` (blog), `ItemList` (category) — added per page type.
-- **`app/sitemap.ts`** (per-locale URLs) + **`app/robots.ts`**. Clean, slug-based URLs.
+- **`app/sitemap.ts`** — full bilingual sitemap (*Slice 5*): every indexable route in **both locales** (he at `/`,
+  en at `/en`) with reciprocal `alternates.languages` hreflang. Routes come through the same DB-backed seams the
+  pages use (`getDetailSlugs` products, `getAllCategories` categories, `getBlogList` posts, `legalSlugs` + static
+  pages) → it lists DB content when configured, seed otherwise. Excludes non-indexable utility routes
+  (cart/checkout/wishlist/order-confirmation) and any page flagged `noindex` in the `pages` table
+  (`getNoindexSlugs`). Paired with **`app/robots.ts`**. Clean, slug-based URLs.
 - SEO is part of the architecture, not an afterthought (per scope).
 
 ---

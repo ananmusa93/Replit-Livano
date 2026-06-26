@@ -152,6 +152,27 @@ export function legalSlugs(): string[] {
   return Object.keys(pages.legalPages);
 }
 
+/**
+ * Slugs explicitly flagged `noindex` in the `pages` table — excluded from the
+ * sitemap. Returns [] when not configured or on error, so nothing is hidden in
+ * seed-only mode (the static routes stay indexable by default).
+ */
+export async function getNoindexSlugs(): Promise<string[]> {
+  const supabase = getSupabaseServer();
+  if (!supabase) return [];
+  try {
+    const { data, error } = await supabase.from('pages').select('slug').eq('noindex', true);
+    if (error) {
+      console.error(`[pages] noindex slug list failed: ${error.message}`);
+      return [];
+    }
+    return (data ?? []).map((r) => r.slug as string);
+  } catch (err) {
+    console.error('[pages] noindex slug list threw:', err);
+    return [];
+  }
+}
+
 export async function getBlogMeta(): Promise<typeof pages.blogMeta> {
   const r = await getPageRow('blog');
   if (!r) return pages.blogMeta;
