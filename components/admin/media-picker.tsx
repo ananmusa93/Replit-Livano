@@ -124,13 +124,21 @@ export function MediaPicker({
         try {
           // Compress/resize to a web master BEFORE upload (smaller bytes + lighter
           // rendition source). Falls back to the original file if it can't help.
-          const toUpload = await compressImage(file);
-          const size = await readImageSize(toUpload);
+          const { file: toUpload, width, height } = await compressImage(file);
+          let w = width;
+          let h = height;
+          if (w == null || h == null) {
+            const size = await readImageSize(toUpload);
+            if (size) {
+              w = size.width;
+              h = size.height;
+            }
+          }
           const fd = new FormData();
           fd.append('file', toUpload);
-          if (size) {
-            fd.append('width', String(size.width));
-            fd.append('height', String(size.height));
+          if (w != null && h != null) {
+            fd.append('width', String(w));
+            fd.append('height', String(h));
           }
           const res = await fetch('/api/admin/media/upload', { method: 'POST', body: fd });
           const json = await res.json().catch(() => ({}));

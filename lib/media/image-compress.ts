@@ -64,11 +64,20 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
  * Return a compressed WebP master for `file`, or the original file unchanged when
  * compression doesn't apply or wouldn't help. Output filename gets a `.webp` ext.
  */
+export interface CompressResult {
+  file: File;
+  /** Output dimensions when this call produced a resized image; null when the
+   *  original was returned unchanged (caller should read dims itself in that case). */
+  width: number | null;
+  height: number | null;
+}
+
 export async function compressImage(
   file: File,
   opts: { maxDim?: number; quality?: number } = {},
-): Promise<File> {
-  if (typeof document === 'undefined' || !isCompressible(file.type)) return file;
+): Promise<CompressResult> {
+  const original: CompressResult = { file, width: null, height: null };
+  if (typeof document === 'undefined' || !isCompressible(file.type)) return original;
 
   const maxDim = opts.maxDim ?? MASTER_MAX_DIM;
   const quality = opts.quality ?? MASTER_QUALITY;
@@ -81,19 +90,21 @@ export async function compressImage(
       canvas.width = target.width;
       canvas.height = target.height;
       const ctx = canvas.getContext('2d');
-      if (!ctx) return file;
+      if (!ctx) return original;
       ctx.drawImage(source, 0, 0, target.width, target.height);
 
       const blob = await canvasToBlob(canvas, 'image/webp', quality);
       // Bail if the browser couldn't encode WebP, or the result isn't smaller.
-      if (!blob || blob.size >= file.size) return file;
+      if (!blob || blob.size >= file.size) return original;
 
       const name = file.name.replace(/\.[^.]+$/, '') + '.webp';
-      return new File([blob], name, { type: 'image/webp', lastModified: file.lastModified });
+      const out = new File([blob], name, { type: 'image/webp', lastModified: file.lastModified });
+      // dims are known from `target` — saves the caller a second full decode.
+      return { file: out, width: target.width, height: target.height };
     } finally {
       cleanup();
     }
   } catch {
-    return file; // never block an upload on compression
+    return original; // never block an upload on compression
   }
 }

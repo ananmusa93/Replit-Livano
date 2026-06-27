@@ -89,23 +89,44 @@ export async function listAssets(
 ): Promise<{ assets: MediaAsset[]; total: number }> {
   const { q = '', folderId = null, kind = null, page = 1, limit = 40 } = params;
   const admin = getSupabaseAdmin();
+  const search = q.trim();
 
-  let query = admin
-    .from('media_assets')
-    .select('*', { count: 'exact' })
-    .eq('is_deleted', false)
-    .order('created_at', { ascending: false });
+  // Shared filter set, applied to BOTH the count and the data query so they agree.
+  const applyFilters = <T extends { eq: any; ilike: any }>(query: T): T => {
+    let qy = query.eq('is_deleted', false);
+    if (folderId) qy = qy.eq('folder_id', folderId);
+    if (kind) qy = qy.eq('kind', kind);
+    if (search) qy = qy.ilike('filename', `%${search}%`);
+    return qy;
+  };
 
-  if (folderId) query = query.eq('folder_id', folderId);
-  if (kind) query = query.eq('kind', kind);
-  if (q.trim()) query = query.ilike('filename', `%${q.trim()}%`);
+  // 1) Count first (head:true → no rows) so we can clamp the page to the available
+  //    range. An over-range .range() request returns HTTP 416, which supabase-js
+  //    reports as an error — without this clamp a non-empty library would render as
+  //    "0 assets" (e.g. a stale ?page=N after deleting the last page).
+  const { count, error: countError } = await applyFilters(
+    admin.from('media_assets').select('id', { count: 'exact', head: true }),
+  );
+  if (countError) {
+    console.error('[media] listAssets count failed:', countError);
+    return { assets: [], total: 0 };
+  }
+  const total = count ?? 0;
+  if (total === 0) return { assets: [], total: 0 };
 
-  const offset = (Math.max(1, page) - 1) * limit;
-  query = query.range(offset, offset + limit - 1);
+  const maxPage = Math.max(1, Math.ceil(total / limit));
+  const clampedPage = Math.min(Math.max(1, Math.floor(page)), maxPage);
+  const offset = (clampedPage - 1) * limit;
 
-  const { data, count, error } = await query;
-  if (error || !data) return { assets: [], total: 0 };
-  return { assets: data.map(mapAsset), total: count ?? 0 };
+  const { data, error } = await applyFilters(
+    admin.from('media_assets').select('*').order('created_at', { ascending: false }),
+  ).range(offset, offset + limit - 1);
+
+  if (error || !data) {
+    console.error('[media] listAssets fetch failed:', error);
+    return { assets: [], total };
+  }
+  return { assets: data.map(mapAsset), total };
 }
 
 /** How many places reference this asset (for the delete warning). */
@@ -201,9 +222,11 @@ export interface UpdateAssetPatch {
 export async function updateAsset(id: string, patch: UpdateAssetPatch): Promise<MediaAsset> {
   const admin = getSupabaseAdmin();
   const row: Row = {};
-  if ('alt' in patch) row.alt = patch.alt;
-  if ('title' in patch) row.title = patch.title;
-  if ('caption' in patch) row.caption = patch.caption;
+  // alt/title/caption are jsonb NOT NULL DEFAULT '{}' — an explicit null trips the
+  // NOT-NULL constraint (same trap uploadAsset guards). Coalesce to an empty pair.
+  if ('alt' in patch) row.alt = patch.alt ?? { he: '', en: '' };
+  if ('title' in patch) row.title = patch.title ?? { he: '', en: '' };
+  if ('caption' in patch) row.caption = patch.caption ?? { he: '', en: '' };
   if ('folderId' in patch) row.folder_id = patch.folderId;
   if ('tags' in patch) row.tags = patch.tags;
 

@@ -144,7 +144,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     label: 'Media',
     href: '/admin/media',
     cap: 'media.manage',
-    soon: true,
     description: 'Platform-wide image and file library.',
   },
   {
