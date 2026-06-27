@@ -12,6 +12,8 @@ import type {
   Testimonial,
   UgcPreview,
 } from '@/lib/supabase/types';
+import type { Block } from '@/lib/blocks/types';
+import { DEFAULT_HOME_BLOCKS, coerceBlocks, blocksFromSections } from '@/lib/blocks/registry';
 
 /**
  * Single data-access seam for the homepage.
@@ -45,6 +47,35 @@ async function fromSupabase<T>(
   } catch (err) {
     console.error(`[home] supabase query threw for "${table}":`, err);
     return fallback;
+  }
+}
+
+/**
+ * The home page composition as an ordered Block[] (Slice 7 — Homepage Builder).
+ * Reads the singleton pages row kind='home': prefers content.blocks (the new model),
+ * else converts the legacy content.sections registry, else the default composition —
+ * so the storefront renders identically with or without a saved layout.
+ */
+export async function getHomeBlocks(): Promise<Block[]> {
+  const supabase = getSupabaseServer();
+  if (!supabase) return DEFAULT_HOME_BLOCKS;
+  try {
+    const { data, error } = await supabase
+      .from('pages')
+      .select('content')
+      .eq('kind', 'home')
+      .eq('status', 'published')
+      .maybeSingle();
+    if (error || !data) return DEFAULT_HOME_BLOCKS;
+    const content = (data.content ?? {}) as Record<string, unknown>;
+    const fromBlocks = coerceBlocks(content.blocks);
+    if (fromBlocks.length) return fromBlocks;
+    const fromSections = blocksFromSections(content.sections);
+    if (fromSections.length) return fromSections;
+    return DEFAULT_HOME_BLOCKS;
+  } catch (err) {
+    console.error('[home] getHomeBlocks threw:', err);
+    return DEFAULT_HOME_BLOCKS;
   }
 }
 
