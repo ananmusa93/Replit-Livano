@@ -5,7 +5,7 @@ import { Heart, Eye } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { Rating } from '@/components/ui/rating';
 import { QuickViewModal } from './quick-view-modal';
-import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
 import { cn, discountBadge, formatPrice, pick, salePrice } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 import type { Product } from '@/lib/supabase/types';
@@ -48,12 +48,13 @@ function ProductCardGrid({
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white transition-shadow hover:shadow-lg">
       <div className="relative aspect-square overflow-hidden bg-sand-100">
-        <Link href={`/product/${product.slug}`} aria-label={name}>
-          <img
-            src={imageUrl(product.image)}
+        <Link href={`/product/${product.slug}`} aria-label={name} className="relative block h-full w-full">
+          <StoreImage
+            path={product.image}
             alt={name}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
+            fill
+            context="gridCard"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
           />
         </Link>
 
@@ -136,11 +137,12 @@ function ProductCardList({
   return (
     <div className="group flex gap-4 rounded-2xl border border-sand-200 bg-white p-4 transition-shadow hover:shadow-md">
       <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-sand-100">
-        <img
-          src={imageUrl(product.image)}
+        <StoreImage
+          path={product.image}
           alt={name}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          loading="lazy"
+          fill
+          context="thumb"
+          className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
       </div>
       <div className="flex flex-1 flex-col gap-1 justify-center">

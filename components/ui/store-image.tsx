@@ -1,10 +1,17 @@
 import Image, { type ImageProps } from 'next/image';
-import { imageUrl } from '@/lib/storage';
+import { resolveImage, type MediaContext } from '@/lib/media/renditions';
 import { cn } from '@/lib/utils';
 
 export type StoreImageProps = Omit<ImageProps, 'src'> & {
   /** Raw storage path (resolved via the storage seam) OR an absolute URL (seed/Unsplash/blob/data). */
   path: string | null | undefined;
+  /**
+   * Where this image is rendered. Drives the responsive `sizes` AND (once the
+   * Phase 1 rendition pipeline lands) which physical variant is served — both via
+   * the single {@link resolveImage} seam, so adding renditions needs no call-site
+   * change. An explicit `sizes` prop still overrides the context default.
+   */
+  context?: MediaContext;
   /** Extra classes for the empty-state placeholder box (defaults to a neutral sand fill). */
   fallbackClassName?: string;
 };
@@ -29,15 +36,20 @@ export type StoreImageProps = Omit<ImageProps, 'src'> & {
  */
 export function StoreImage({
   path,
+  context,
   fill,
   width,
   height,
   className,
   fallbackClassName,
   alt,
+  sizes,
   ...rest
 }: StoreImageProps) {
-  const src = imageUrl(path);
+  const resolved = resolveImage(path, context);
+  const src = resolved.src;
+  // Explicit `sizes` wins; otherwise use the context's responsive hint.
+  const finalSizes = sizes ?? resolved.sizes;
 
   // No image → render a neutral placeholder that occupies the same box (fill or fixed),
   // never an empty <Image> (which would throw).
@@ -58,6 +70,7 @@ export function StoreImage({
       fill={fill}
       width={width}
       height={height}
+      sizes={finalSizes}
       className={className}
       {...rest}
     />

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { X, UploadCloud, Search, Check, Loader2, ImageOff, Trash2 } from 'lucide-react';
-import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
+import { compressImage } from '@/lib/media/image-compress';
 import { cn } from '@/lib/utils';
 import type { MediaAsset } from '@/lib/supabase/types';
 
@@ -120,9 +121,12 @@ export function MediaPicker({
       for (let i = 0; i < list.length; i++) {
         const file = list[i];
         try {
-          const size = await readImageSize(file);
+          // Compress/resize to a web master BEFORE upload (smaller bytes + lighter
+          // rendition source). Falls back to the original file if it can't help.
+          const toUpload = await compressImage(file);
+          const size = await readImageSize(toUpload);
           const fd = new FormData();
-          fd.append('file', file);
+          fd.append('file', toUpload);
           if (size) {
             fd.append('width', String(size.width));
             fd.append('height', String(size.height));
@@ -333,14 +337,14 @@ export function MediaPicker({
                       onClick={() => toggle(asset)}
                       disabled={isDeleting}
                       title={asset.filename ?? ''}
-                      className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clay"
+                      className="relative block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clay"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={imageUrl(asset.storagePath)}
+                      <StoreImage
+                        path={asset.storagePath}
                         alt={asset.filename ?? ''}
-                        className="h-full w-full object-cover"
-                        loading="lazy"
+                        fill
+                        context="thumb"
+                        className="object-cover"
                       />
                     </button>
                     {isSel && (

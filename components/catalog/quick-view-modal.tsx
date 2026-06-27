@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { X, ExternalLink, Heart } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { Rating } from '@/components/ui/rating';
-import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
 import { discountBadge, formatPrice, pick, salePrice } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 import type { Product } from '@/lib/supabase/types';
@@ -58,10 +58,12 @@ export function QuickViewModal({ product, locale, onClose, t }: Props) {
         <div className="flex flex-col sm:flex-row">
           {/* Image */}
           <div className="relative aspect-square w-full sm:w-64 shrink-0 bg-sand-100">
-            <img
-              src={imageUrl(product.image)}
+            <StoreImage
+              path={product.image}
               alt={name}
-              className="h-full w-full object-cover"
+              fill
+              context="card"
+              className="object-cover"
             />
             {onSale && badge && (
               <span className="absolute end-3 top-3 rounded-full bg-clay px-2.5 py-1 text-xs font-semibold text-white">

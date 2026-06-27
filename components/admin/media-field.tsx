@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ImagePlus, X, ArrowLeft, ArrowRight, Pencil } from 'lucide-react';
-import { imageUrl } from '@/lib/storage';
+import { StoreImage } from '@/components/ui/store-image';
 import { cn } from '@/lib/utils';
 import { MediaPicker } from './media-picker';
 import type { MediaAsset } from '@/lib/supabase/types';
@@ -32,12 +32,13 @@ export function MediaField({
     <div className={className}>
       {label && <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>}
       {value ? (
-        <div className="group relative inline-block">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={imageUrl(value)}
+        <div className="group relative inline-block h-36 w-36">
+          <StoreImage
+            path={value}
             alt=""
-            className="h-36 w-36 rounded-xl border border-sand-300 object-cover"
+            fill
+            context="thumb"
+            className="rounded-xl border border-sand-300 object-cover"
           />
           <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1 rounded-b-xl bg-ink/55 p-1.5 opacity-0 transition-opacity group-hover:opacity-100">
             <button
@@ -113,12 +114,13 @@ export function MediaGalleryField({
       {label && <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>}
       <div className="flex flex-wrap gap-3">
         {value.map((path, i) => (
-          <div key={`${path}-${i}`} className="group relative">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={imageUrl(path)}
+          <div key={`${path}-${i}`} className="group relative h-28 w-28">
+            <StoreImage
+              path={path}
               alt=""
-              className="h-28 w-28 rounded-lg border border-sand-300 object-cover"
+              fill
+              context="thumb"
+              className="rounded-lg border border-sand-300 object-cover"
             />
             <button
               type="button"

@@ -94,7 +94,7 @@ export function ProductGallery({
           alt={name}
           fill
           priority={active === 0}
-          sizes="(min-width: 1024px) 50vw, 100vw"
+          context="gallery"
           className="object-cover"
         />
 
@@ -155,7 +155,7 @@ export function ProductGallery({
                 active === i ? 'border-clay' : 'border-sand-200 hover:border-clay/40'
               }`}
             >
-              <StoreImage path={src} alt="" fill sizes="(min-width: 1024px) 10vw, 20vw" className="object-cover" />
+              <StoreImage path={src} alt="" fill context="galleryThumb" className="object-cover" />
             </button>
           ))}
         </div>
