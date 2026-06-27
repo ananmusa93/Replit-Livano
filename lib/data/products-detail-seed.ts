@@ -412,6 +412,8 @@ export function buildDetailFromCatalog(p: Product): ProductDetail {
       en: 'A customizable Livano Home piece — choose size, fabric, color and add-ons to your taste.',
     },
     basePrice: p.basePrice,
+    discountType: p.discountType ?? 'percentage',
+    discountValue: p.discountValue ?? null,
     discountPct: p.discountPct ?? null,
     rating: p.rating || 5,
     reviewCount: p.reviewCount || 0,

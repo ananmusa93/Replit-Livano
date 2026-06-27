@@ -1,6 +1,6 @@
 import { StoreImage } from '@/components/ui/store-image';
 import { Link } from '@/lib/i18n/navigation';
-import { pick, formatPrice, salePrice } from '@/lib/utils';
+import { pick, formatPrice, salePrice, discountBadge } from '@/lib/utils';
 import type { Product } from '@/lib/supabase/types';
 import type { Locale } from '@/lib/i18n/routing';
 
@@ -21,7 +21,9 @@ export function CrossSell({ products, locale, heading }: Props) {
       </h3>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {products.slice(0, 4).map((p) => {
-          const price = salePrice(p.basePrice, p.discountPct);
+          const price = salePrice(p);
+          const onSale = price < p.basePrice;
+          const badge = discountBadge(p, locale);
           const name = pick(p.name, locale);
           return (
             <Link
@@ -30,9 +32,9 @@ export function CrossSell({ products, locale, heading }: Props) {
               className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
             >
               <div className="relative aspect-square overflow-hidden bg-sand-100">
-                {p.discountPct && (
+                {onSale && badge && (
                   <span className="absolute start-2 top-2 z-10 rounded-full bg-clay px-2 py-0.5 text-xs font-semibold text-white">
-                    {p.discountPct}% {isRtl ? 'הנחה' : 'off'}
+                    {badge}
                   </span>
                 )}
                 <StoreImage

@@ -1,4 +1,4 @@
-import type { LocalizedText } from '@/lib/utils';
+import type { DiscountType, LocalizedText } from '@/lib/utils';
 
 /**
  * Configurator Engine — lean, data-driven type system.
@@ -133,6 +133,9 @@ export interface ProductDetail {
   subtitle?: LocalizedText;
   description: LocalizedText;
   basePrice: number; // list price (before discount, before option deltas)
+  discountType?: DiscountType | null;
+  discountValue?: number | null;
+  /** @deprecated legacy percentage-only field; read via resolveDiscount(). */
   discountPct?: number | null;
   rating: number;
   reviewCount: number;

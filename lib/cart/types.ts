@@ -1,4 +1,4 @@
-import type { LocalizedText } from '@/lib/utils';
+import type { DiscountType, LocalizedText } from '@/lib/utils';
 import type { Selections } from '@/lib/configurator/types';
 
 /** A single item stored in the cart. */
@@ -9,7 +9,9 @@ export interface CartItem {
   name: LocalizedText;
   image: string;
   basePrice: number;
-  discountPct?: number | null;
+  discountType?: DiscountType | null;
+  discountValue?: number | null;
+  discountPct?: number | null;  // legacy fallback (older persisted carts); read via resolveDiscount()
   quantity: number;
   unitPrice: number;            // final price per unit (after discount + options); 0 when priceOnRequest
   /** Custom ("Other") size → no auto price. unitPrice is 0 and the UI shows "price on request". */
@@ -26,7 +28,9 @@ export interface WishlistItem {
   name: LocalizedText;
   image: string;
   basePrice: number;
-  discountPct?: number | null;
+  discountType?: DiscountType | null;
+  discountValue?: number | null;
+  discountPct?: number | null;  // legacy fallback (older persisted wishlists); read via resolveDiscount()
   unitPrice: number;       // discounted per-unit price (matches cart); 0 when priceOnRequest
   listUnit?: number;       // pre-discount per-unit price incl. options (the struck-through "original")
   priceOnRequest?: boolean;

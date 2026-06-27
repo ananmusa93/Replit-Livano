@@ -14,7 +14,7 @@ import type {
 } from '@/lib/configurator/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { computeConfig, initSelections, fabricLabel, sizeLabel } from '@/lib/configurator/engine';
-import { pick, formatPrice, type LocalizedText } from '@/lib/utils';
+import { pick, formatPrice, resolveDiscount, type LocalizedText } from '@/lib/utils';
 import { siteConfig } from '@/lib/config/site';
 import { useCart } from '@/lib/cart/context';
 import { useWishlist } from '@/lib/wishlist/context';
@@ -50,6 +50,9 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
     () => computeConfig(product, selections, quantity, locale),
     [product, selections, quantity, locale],
   );
+
+  // Resolved discount (type + value) — drives the summary line + cart/wishlist badges.
+  const discount = resolveDiscount(product);
 
   const setSel = (groupId: string, v: SelectionValue) =>
     setSelections((prev) => ({ ...prev, [groupId]: v }));
@@ -105,6 +108,8 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
       name: product.name,
       image: product.gallery[0] ?? '',
       basePrice: product.basePrice,
+      discountType: product.discountType,
+      discountValue: product.discountValue,
       discountPct: product.discountPct,
       quantity,
       unitPrice: config.priceOnRequest ? 0 : config.total / quantity,
@@ -130,6 +135,8 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
       name: product.name,
       image: product.gallery[0] ?? '',
       basePrice: product.basePrice,
+      discountType: product.discountType,
+      discountValue: product.discountValue,
       discountPct: product.discountPct,
       quantity,
       unitPrice: config.priceOnRequest ? 0 : config.total / quantity,
@@ -151,6 +158,8 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
         name: product.name,
         image: product.gallery[0] ?? '',
         basePrice: product.basePrice,
+        discountType: product.discountType,
+        discountValue: product.discountValue,
         discountPct: product.discountPct,
         // Store the SAME discounted per-unit price the cart uses, plus the
         // pre-discount listUnit as the struck-through "original".
@@ -265,7 +274,7 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
       {/* Summary */}
       <SummaryBox
         config={config}
-        discountPct={product.discountPct}
+        discount={discount}
         locale={locale}
         onEdit={() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
       />

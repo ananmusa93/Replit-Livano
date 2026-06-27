@@ -216,6 +216,10 @@ export async function deleteAsset(
   const admin = getSupabaseAdmin();
   const usageCount = await getUsageCount(id);
 
+  // NOTE: PostgREST does NOT set `error` when an UPDATE/DELETE matches zero rows,
+  // so a stale / already-deleted id would otherwise report ok:true. We `.select`
+  // the affected rows and treat "0 rows changed" as a failure (the asset is gone),
+  // so the UI shows an honest result instead of a false "moved to trash".
   if (opts.hard) {
     const { data: asset } = await admin
       .from('media_assets')
@@ -225,15 +229,16 @@ export async function deleteAsset(
     if (asset?.storage_path) {
       await admin.storage.from(asset.bucket ?? BUCKET).remove([asset.storage_path]).catch(() => {});
     }
-    const { error } = await admin.from('media_assets').delete().eq('id', id);
-    return { ok: !error, usageCount };
+    const { data, error } = await admin.from('media_assets').delete().eq('id', id).select('id');
+    return { ok: !error && (data?.length ?? 0) > 0, usageCount };
   }
 
-  const { error } = await admin
+  const { data, error } = await admin
     .from('media_assets')
     .update({ is_deleted: true, deleted_at: new Date().toISOString(), deleted_by: opts.deletedBy ?? null })
-    .eq('id', id);
-  return { ok: !error, usageCount };
+    .eq('id', id)
+    .select('id');
+  return { ok: !error && (data?.length ?? 0) > 0, usageCount };
 }
 
 /* ── Usage registry (the CMS-owned "where used" index) ──────────────────── */

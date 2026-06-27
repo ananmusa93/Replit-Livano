@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { X, UploadCloud, Search, Check, Loader2, ImageOff } from 'lucide-react';
+import { X, UploadCloud, Search, Check, Loader2, ImageOff, Trash2 } from 'lucide-react';
 import { imageUrl } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import type { MediaAsset } from '@/lib/supabase/types';
@@ -51,7 +51,11 @@ export function MediaPicker({
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  /** Bulk-upload progress: how many of the batch are done. */
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [selected, setSelected] = useState<Record<string, MediaAsset>>({});
   const fileRef = useRef<HTMLInputElement>(null);
@@ -79,6 +83,8 @@ export function MediaPicker({
     if (!open) return;
     setSelected({});
     setQ('');
+    setError(null);
+    setNotice(null);
     load('');
   }, [open, load]);
 
@@ -100,11 +106,20 @@ export function MediaPicker({
   const handleUpload = useCallback(
     async (files: FileList | null) => {
       if (!files || files.length === 0) return;
+      const list = Array.from(files);
       setUploading(true);
       setError(null);
+      setNotice(null);
+      setProgress({ done: 0, total: list.length });
+
+      // Upload each file independently: ONE failure must not discard the others.
+      // Successes are collected and flushed even if a later file fails, so every
+      // file that registered in the DB shows up in the grid.
       const uploaded: MediaAsset[] = [];
-      try {
-        for (const file of Array.from(files)) {
+      const failed: string[] = [];
+      for (let i = 0; i < list.length; i++) {
+        const file = list[i];
+        try {
           const size = await readImageSize(file);
           const fd = new FormData();
           fd.append('file', file);
@@ -114,30 +129,86 @@ export function MediaPicker({
           }
           const res = await fetch('/api/admin/media/upload', { method: 'POST', body: fd });
           const json = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(json.error || `Upload failed for ${file.name}.`);
-          if (json.asset) uploaded.push(json.asset);
+          if (!res.ok || !json.asset) throw new Error(json.error || `Upload failed for ${file.name}.`);
+          uploaded.push(json.asset);
+        } catch (err) {
+          failed.push(file.name);
+          console.error('[media] upload failed', file.name, err);
         }
-        // Show newest first; auto-select the freshly uploaded ones.
-        setAssets((prev) => [...uploaded, ...prev]);
-        if (uploaded.length) {
-          setSelected((prev) => {
-            if (multiple) {
-              const next = { ...prev };
-              uploaded.forEach((a) => (next[a.id] = a));
-              return next;
-            }
-            return { [uploaded[0].id]: uploaded[0] };
-          });
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Upload failed.');
-      } finally {
-        setUploading(false);
-        if (fileRef.current) fileRef.current.value = '';
+        setProgress({ done: i + 1, total: list.length });
       }
+
+      if (uploaded.length) {
+        // Prepend newest first. The id filter is purely defensive — every upload
+        // gets a fresh DB row id, so a collision with `prev` can't actually happen.
+        const ids = new Set(uploaded.map((a) => a.id));
+        setAssets((prev) => [...uploaded, ...prev.filter((p) => !ids.has(p.id))]);
+        setSelected((prev) => {
+          if (multiple) {
+            const next = { ...prev };
+            uploaded.forEach((a) => (next[a.id] = a));
+            return next;
+          }
+          // Single-select fields take the FIRST uploaded file, matching the
+          // newest-first grid order (uploaded[0] renders top-left).
+          const first = uploaded[0];
+          return { [first.id]: first };
+        });
+        setNotice(
+          `${uploaded.length} file${uploaded.length === 1 ? '' : 's'} uploaded to the library.`,
+        );
+      }
+      if (failed.length) {
+        setError(
+          `${failed.length} file${failed.length === 1 ? '' : 's'} failed to upload: ${failed.join(', ')}.`,
+        );
+      }
+
+      setUploading(false);
+      setProgress(null);
+      if (fileRef.current) fileRef.current.value = '';
     },
     [multiple],
   );
+
+  const handleDelete = useCallback(async (asset: MediaAsset) => {
+    const label = asset.filename || 'this image';
+    if (
+      !window.confirm(
+        `Move "${label}" to trash? It is removed from the library; pages already using it keep working.`,
+      )
+    ) {
+      return;
+    }
+    setDeletingId(asset.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch('/api/admin/media/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: asset.id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) throw new Error(json.error || 'Delete failed.');
+      setAssets((prev) => prev.filter((a) => a.id !== asset.id));
+      setSelected((prev) => {
+        if (!prev[asset.id]) return prev;
+        const next = { ...prev };
+        delete next[asset.id];
+        return next;
+      });
+      setNotice(
+        json.usageCount > 0
+          ? `Moved to trash. It was referenced in ${json.usageCount} place${json.usageCount === 1 ? '' : 's'}, which still display the image.`
+          : 'Moved to trash.',
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Delete failed.');
+    } finally {
+      setDeletingId(null);
+    }
+  }, []);
 
   const toggle = (asset: MediaAsset) => {
     setSelected((prev) => {
@@ -202,13 +273,17 @@ export function MediaPicker({
             className="flex items-center gap-2 rounded-lg bg-clay px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-clay-dark disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
           >
             {uploading ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
-            {uploading ? 'Uploading…' : 'Upload'}
+            {uploading
+              ? `Uploading${progress ? ` ${progress.done}/${progress.total}` : ''}…`
+              : 'Upload'}
           </button>
+          {/* Bulk upload is ALWAYS allowed (you can add many files to the library);
+              the `multiple` prop only limits how many can be PICKED to insert. */}
           <input
             ref={fileRef}
             type="file"
             accept="image/*"
-            multiple={multiple}
+            multiple
             className="hidden"
             onChange={(e) => handleUpload(e.target.files)}
           />
@@ -219,6 +294,11 @@ export function MediaPicker({
           {error && (
             <div role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
+            </div>
+          )}
+          {notice && (
+            <div role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+              {notice}
             </div>
           )}
           {loading ? (
@@ -236,30 +316,49 @@ export function MediaPicker({
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
               {assets.map((asset) => {
                 const isSel = !!selected[asset.id];
+                const isDeleting = deletingId === asset.id;
                 return (
-                  <button
-                    type="button"
+                  // A <div> wrapper (not a button) so the delete control isn't a
+                  // button nested inside a button (invalid HTML).
+                  <div
                     key={asset.id}
-                    onClick={() => toggle(asset)}
-                    title={asset.filename ?? ''}
                     className={cn(
-                      'group relative aspect-square overflow-hidden rounded-lg border-2 bg-sand-100 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay',
+                      'group relative aspect-square overflow-hidden rounded-lg border-2 bg-sand-100 transition-all',
                       isSel ? 'border-clay ring-2 ring-clay/30' : 'border-transparent hover:border-sand-300',
+                      isDeleting && 'opacity-50',
                     )}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={imageUrl(asset.storagePath)}
-                      alt={asset.filename ?? ''}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
+                    <button
+                      type="button"
+                      onClick={() => toggle(asset)}
+                      disabled={isDeleting}
+                      title={asset.filename ?? ''}
+                      className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clay"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={imageUrl(asset.storagePath)}
+                        alt={asset.filename ?? ''}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                    </button>
                     {isSel && (
-                      <span className="absolute end-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-clay text-white">
+                      <span className="pointer-events-none absolute end-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-clay text-white">
                         <Check size={12} />
                       </span>
                     )}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(asset)}
+                      disabled={isDeleting}
+                      title="Move to trash"
+                      aria-label={`Delete ${asset.filename ?? 'image'}`}
+                      className="absolute start-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-ink/60 text-white opacity-0 transition-opacity hover:bg-red-600 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white group-hover:opacity-100 disabled:opacity-50"
+                    >
+                      {isDeleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                    </button>
+                  </div>
                 );
               })}
             </div>

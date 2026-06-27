@@ -61,12 +61,27 @@ re-run).
    `image_path`/`cover_path`/`banner_path`/`seo.ogImage`). Loosely coupled —
    **no FKs on existing image columns**; a guarded backfill registers only real
    bucket paths (≈0 rows against the all-Unsplash seed). Created inert.
-7. `supabase/seed.sql` — *(optional but recommended)* fills the content tables so
-   the storefront renders real data instead of the in-repo seed.
+7. `supabase/migrations/0007_admin_secure_defaults.sql` — secure-by-default
+   realignment of `profiles` (non-privileged, inactive on signup unless the Owner
+   provisions a role). Additive catch-up.
+8. `supabase/migrations/0008_grant_api_roles.sql` — grants table privileges to the
+   API roles (fixes "permission denied for table …" on both the storefront `anon`
+   reads and the admin service-role). **Required** for any data to load.
+9. `supabase/migrations/0009_admin_spine.sql` — widens the publish-status domain on
+   `products` + `blog_posts` to include `archived` (the admin draft/published/archived
+   lifecycle). **Required** for the Products editor's status control.
+10. `supabase/migrations/0010_product_discount_type.sql` — adds `discount_type`
+    (`percentage` | `fixed`) + `discount_value` to `products` and backfills the legacy
+    `discount_pct`. **Required to create or edit products in the admin** — the
+    Products editor writes `discount_type`/`discount_value` on every save, so a DB
+    missing this migration rejects all product saves (not just discount changes).
+11. `supabase/seed.sql` — *(optional but recommended)* fills the content tables so
+    the storefront renders real data instead of the in-repo seed.
 
-> Migrations **0003–0006** are additive and idempotent. They change nothing the
-> storefront renders today (it still reads the in-repo seed until the CMS-wiring
-> slices); they only lay the schema foundation for the dashboard CMS.
+> Migrations **0003–0010** are additive and idempotent. The storefront read paths
+> tolerate a not-yet-applied migration (they degrade gracefully), but the admin
+> **write** paths require the matching migration — always run every numbered
+> migration **in order, through the latest**, before using the dashboard CMS.
 
 > After 0001, confirm **Storage → Buckets** shows a single public `media`
 > bucket (one bucket for all website images). If not, create it (public) manually.

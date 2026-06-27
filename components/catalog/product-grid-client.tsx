@@ -6,7 +6,7 @@ import { Link } from '@/lib/i18n/navigation';
 import { Rating } from '@/components/ui/rating';
 import { QuickViewModal } from './quick-view-modal';
 import { imageUrl } from '@/lib/storage';
-import { cn, formatPrice, pick, salePrice } from '@/lib/utils';
+import { cn, discountBadge, formatPrice, pick, salePrice } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 import type { Product } from '@/lib/supabase/types';
 
@@ -42,8 +42,8 @@ function ProductCardGrid({
   t: Props['t'];
 }) {
   const name = pick(product.name, locale);
-  const onSale = Boolean(product.discountPct);
-  const final = salePrice(product.basePrice, product.discountPct);
+  const final = salePrice(product);
+  const onSale = final < product.basePrice;
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white transition-shadow hover:shadow-lg">
@@ -61,7 +61,7 @@ function ProductCardGrid({
         <div className="absolute end-3 top-3 flex flex-col gap-1">
           {onSale && (
             <span className="rounded-full bg-clay px-2.5 py-1 text-xs font-semibold text-white">
-              -{product.discountPct}%
+              {discountBadge(product, locale)}
             </span>
           )}
           {product.isBestSeller && (
@@ -130,8 +130,8 @@ function ProductCardList({
   t: Props['t'];
 }) {
   const name = pick(product.name, locale);
-  const onSale = Boolean(product.discountPct);
-  const final = salePrice(product.basePrice, product.discountPct);
+  const final = salePrice(product);
+  const onSale = final < product.basePrice;
 
   return (
     <div className="group flex gap-4 rounded-2xl border border-sand-200 bg-white p-4 transition-shadow hover:shadow-md">

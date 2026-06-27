@@ -2,7 +2,7 @@ import { Heart } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { Rating } from '@/components/ui/rating';
 import { StoreImage } from '@/components/ui/store-image';
-import { cn, formatPrice, pick, salePrice, type LocalizedText } from '@/lib/utils';
+import { cn, discountBadge, formatPrice, pick, salePrice, type LocalizedText } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 import type { Product } from '@/lib/supabase/types';
 
@@ -16,8 +16,9 @@ export function ProductCard({
   labels: { addToCart: string; off: string };
 }) {
   const name = pick(product.name as LocalizedText, locale);
-  const onSale = Boolean(product.discountPct);
-  const final = salePrice(product.basePrice, product.discountPct);
+  const final = salePrice(product);
+  const onSale = final < product.basePrice;
+  const badge = discountBadge(product, locale);
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-sand-300 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-clay/30 hover:shadow-lg">
@@ -35,9 +36,9 @@ export function ProductCard({
             className="object-cover transition-transform duration-500 group-hover:scale-105"
           />
         </Link>
-        {onSale && (
+        {onSale && badge && (
           <span className="absolute end-3 top-3 rounded-full bg-clay px-2.5 py-1 text-xs font-semibold text-white">
-            -{product.discountPct}%
+            {badge}
           </span>
         )}
         <button

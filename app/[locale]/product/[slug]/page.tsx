@@ -5,7 +5,7 @@ import { Home, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import type { Locale } from '@/lib/i18n/routing';
 import { Link } from '@/lib/i18n/navigation';
 import { getProductDetail } from '@/lib/server/product';
-import { pick, salePrice, formatPrice } from '@/lib/utils';
+import { pick, salePrice, formatPrice, discountBadge } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
 import { ProductGallery } from '@/components/product/product-gallery';
 import { ProductConfigurator } from '@/components/product/product-configurator';
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductDetail(params.slug);
   if (!product) return { title: 'Product' };
   const name = pick(product.name, params.locale);
-  const price = salePrice(product.basePrice, product.discountPct);
+  const price = salePrice(product);
   return {
     title: `${name} | Livano Home`,
     description: pick(product.description, params.locale).slice(0, 160),
@@ -59,9 +59,12 @@ export default async function ProductPage({ params }: Props) {
   const name = pick(product.name, locale);
   const Chevron = isRtl ? ChevronLeft : ChevronRight;
 
-  const onSale = !!product.discountPct;
-  const sale = salePrice(product.basePrice, product.discountPct);
+  const sale = salePrice(product);
+  const onSale = sale < product.basePrice;
   const save = product.basePrice - sale;
+  // Co-gate the gallery badge with the actual price reduction so a rounds-to-zero
+  // discount can't show a badge over an unchanged price.
+  const saleBadge = onSale ? discountBadge(product, locale) : null;
   // Single source of truth: derive aggregate from the reviews list when present.
   const reviewsCount = product.reviews?.length ?? product.reviewCount;
   const avgRating = product.reviews?.length
@@ -154,7 +157,7 @@ export default async function ProductPage({ params }: Props) {
         <div className="mx-auto mt-6 grid max-w-7xl gap-5 px-4 sm:mt-8 sm:gap-8 sm:px-6 lg:grid-cols-2 lg:px-8">
           {/* Left: gallery, delivery, real homes, reviews */}
           <div className="space-y-6">
-            <ProductGallery images={product.gallery} discountPct={product.discountPct} name={name} locale={locale} />
+            <ProductGallery images={product.gallery} saleBadge={saleBadge} name={name} locale={locale} />
             <DeliveryBanner productionDays={product.productionDays} locale={locale} />
             {!!product.realHomes?.length && <RealHomes images={product.realHomes} locale={locale} />}
             {!!product.reviews?.length && (

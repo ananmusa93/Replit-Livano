@@ -5,7 +5,7 @@ import { Link } from '@/lib/i18n/navigation';
 import { StoreImage } from '@/components/ui/store-image';
 import { useCart } from '@/lib/cart/context';
 import { useWishlist } from '@/lib/wishlist/context';
-import { pick, formatPrice } from '@/lib/utils';
+import { pick, formatPrice, discountBadge } from '@/lib/utils';
 import type { WishlistItem } from '@/lib/cart/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { toast } from 'sonner';
@@ -24,7 +24,10 @@ export function WishlistItemCard({ item, locale }: Props) {
   // unitPrice is the discounted per-unit price; listUnit is the pre-discount original.
   const displayPrice = item.unitPrice;
   const originalPrice = item.listUnit ?? item.basePrice;
-  const isOnSale = !priceOnRequest && !!item.discountPct && originalPrice > displayPrice;
+  // Derive "on sale" from the actual price delta (works for both discount types),
+  // and label it with the type-aware badge ("-25%" / "-₪500").
+  const isOnSale = !priceOnRequest && originalPrice > displayPrice;
+  const saleBadge = discountBadge(item, locale);
   const configText = item.configSummary ? pick(item.configSummary, locale) : '';
 
   const handleMoveToCart = () => {
@@ -34,6 +37,8 @@ export function WishlistItemCard({ item, locale }: Props) {
       name: item.name,
       image: item.image,
       basePrice: item.basePrice,
+      discountType: item.discountType,
+      discountValue: item.discountValue,
       discountPct: item.discountPct,
       quantity: 1,
       unitPrice: item.unitPrice,
@@ -59,9 +64,9 @@ export function WishlistItemCard({ item, locale }: Props) {
       </button>
 
       {/* Sale badge */}
-      {isOnSale && (
+      {isOnSale && saleBadge && (
         <span className="absolute start-3 top-3 z-10 rounded-full bg-clay px-2.5 py-0.5 text-xs font-semibold text-white">
-          {item.discountPct}% {isRtl ? 'הנחה' : 'off'}
+          {saleBadge}
         </span>
       )}
 

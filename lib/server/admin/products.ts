@@ -2,7 +2,7 @@ import 'server-only';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { syncEntityUsages } from '@/lib/server/media';
-import type { LocalizedText } from '@/lib/utils';
+import type { DiscountType, LocalizedText } from '@/lib/utils';
 
 /**
  * Admin-side Products data + write layer (Slice 6 — Products end-to-end).
@@ -32,6 +32,14 @@ function asLocalizedList(v: unknown): LocalizedText[] {
   return Array.isArray(v) ? v.map(asLocalized) : [];
 }
 
+/** Product lifecycle status (0009 widened the DB CHECK to include 'archived'). */
+export type ProductStatus = 'draft' | 'published' | 'archived';
+
+/** Coerce any DB value to a valid lifecycle status (preserves 'archived'). */
+function normalizeStatus(v: unknown): ProductStatus {
+  return v === 'published' ? 'published' : v === 'archived' ? 'archived' : 'draft';
+}
+
 // ── List ──────────────────────────────────────────────────────────────────
 
 export type ProductListRow = {
@@ -40,7 +48,8 @@ export type ProductListRow = {
   name: LocalizedText;
   imagePath: string | null;
   basePrice: number;
-  discountPct: number | null;
+  discountType: DiscountType;
+  discountValue: number | null;
   status: string;
   detailStatus: string;
   isFeatured: boolean;
@@ -48,38 +57,107 @@ export type ProductListRow = {
   updatedAt: string;
 };
 
+/** Sortable columns the list page exposes (maps to a real DB column). */
+export type ProductSort = 'name' | 'price' | 'status' | 'updated';
+
+const SORT_COLUMNS: Record<ProductSort, string> = {
+  name: 'name->>he',
+  price: 'base_price',
+  status: 'status',
+  updated: 'updated_at',
+};
+
+export type ListProductsParams = {
+  q?: string;
+  status?: string;
+  sort?: ProductSort;
+  dir?: 'asc' | 'desc';
+  /** 1-based page number. */
+  page?: number;
+  pageSize?: number;
+};
+
+/** Paginated result: the page of rows plus the total matching count. */
+export type ProductListResult = { rows: ProductListRow[]; total: number };
+
+const DEFAULT_PAGE_SIZE = 20;
+const MAX_PAGE_SIZE = 100;
+
 export async function listProductsAdmin(
-  params: { q?: string; status?: string } = {},
-): Promise<ProductListRow[]> {
+  params: ListProductsParams = {},
+): Promise<ProductListResult> {
   const admin = getSupabaseAdmin();
-  let query = admin
+
+  const sortKey: ProductSort = params.sort && params.sort in SORT_COLUMNS ? params.sort : 'updated';
+  const ascending = params.dir === 'asc';
+  const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(params.pageSize ?? DEFAULT_PAGE_SIZE)));
+
+  // Broadened search: slug, sku, and BOTH localized names (was Hebrew-name-only).
+  // `*` is the wildcard inside an or() filter string; strip the chars that would
+  // break the PostgREST filter grammar (and the `%`/`_` LIKE wildcards) so user
+  // input can't void or silently widen the query.
+  const q = params.q?.trim().replace(/[%_,()*]/g, ' ').trim();
+  const orFilter = q
+    ? `slug.ilike.*${q}*,sku.ilike.*${q}*,name->>he.ilike.*${q}*,name->>en.ilike.*${q}*`
+    : null;
+  const status = params.status?.trim() || null;
+
+  // 1) Count first (head:true → no rows transferred) so the page can be clamped
+  //    to the available range. An over-range .range() request returns HTTP 416,
+  //    which supabase-js reports as an error — without this clamp a non-empty
+  //    catalog would render as "0 products" (e.g. after bulk-deleting the last
+  //    page while a stale ?page=N stays in the URL).
+  let countQuery = admin.from('products').select('id', { count: 'exact', head: true });
+  if (status) countQuery = countQuery.eq('status', status);
+  if (orFilter) countQuery = countQuery.or(orFilter);
+  const { count, error: countError } = await countQuery;
+  if (countError) {
+    console.error('[listProductsAdmin] count query failed:', countError);
+    return { rows: [], total: 0 };
+  }
+  const total = count ?? 0;
+  if (total === 0) return { rows: [], total: 0 };
+
+  const maxPage = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(1, Math.floor(params.page ?? 1)), maxPage);
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  // 2) Page of rows (within range, so no 416).
+  let dataQuery = admin
     .from('products')
     .select(
-      'id, slug, name, image_path, base_price, discount_pct, status, detail_status, is_featured, is_best_seller, updated_at',
+      'id, slug, name, image_path, base_price, discount_type, discount_value, status, detail_status, is_featured, is_best_seller, updated_at',
     )
-    .order('updated_at', { ascending: false })
-    .limit(300);
+    // Stable, deterministic ordering: chosen column, then id as the tiebreaker.
+    .order(SORT_COLUMNS[sortKey], { ascending })
+    .order('id', { ascending: true })
+    .range(from, to);
+  if (status) dataQuery = dataQuery.eq('status', status);
+  if (orFilter) dataQuery = dataQuery.or(orFilter);
 
-  const q = params.q?.trim();
-  if (q) query = query.ilike('name->>he', `%${q}%`);
-  if (params.status) query = query.eq('status', params.status);
+  const { data, error } = await dataQuery;
+  if (error || !data) {
+    console.error('[listProductsAdmin] fetch query failed:', error);
+    return { rows: [], total };
+  }
 
-  const { data, error } = await query;
-  if (error || !data) return [];
-
-  return data.map((r) => ({
+  const rows = data.map((r) => ({
     id: r.id as string,
     slug: r.slug as string,
     name: asLocalized(r.name),
     imagePath: (r.image_path as string | null) ?? null,
     basePrice: Number(r.base_price ?? 0),
-    discountPct: (r.discount_pct as number | null) ?? null,
+    discountType: ((r.discount_type as DiscountType | null) ?? 'percentage'),
+    discountValue: r.discount_value != null ? Number(r.discount_value) : null,
     status: (r.status as string) ?? 'draft',
     detailStatus: (r.detail_status as string) ?? 'draft',
     isFeatured: !!r.is_featured,
     isBestSeller: !!r.is_best_seller,
     updatedAt: r.updated_at as string,
   }));
+
+  return { rows, total: count ?? rows.length };
 }
 
 // ── Category options (for the product↔category picker) ──────────────────────
@@ -110,8 +188,9 @@ export type ProductEditData = {
   description: LocalizedText;
   sku: string;
   basePrice: number;
-  discountPct: number | null;
-  status: 'draft' | 'published';
+  discountType: DiscountType;
+  discountValue: number | null;
+  status: ProductStatus;
   detailStatus: 'draft' | 'published';
   isBestSeller: boolean;
   isFeatured: boolean;
@@ -124,6 +203,7 @@ export type ProductEditData = {
   categoryIds: string[];
   seo: Record<string, unknown>;
   noindex: boolean;
+  updatedAt: string;
 };
 
 export async function getProductForEdit(id: string): Promise<ProductEditData | null> {
@@ -144,9 +224,17 @@ export async function getProductForEdit(id: string): Promise<ProductEditData | n
     description: asLocalized(p.description),
     sku: (p.sku as string | null) ?? '',
     basePrice: Number(p.base_price ?? 0),
-    discountPct: (p.discount_pct as number | null) ?? null,
-    status: ((p.status as string) ?? 'draft') === 'published' ? 'published' : 'draft',
-    detailStatus: ((p.detail_status as string) ?? 'draft') === 'published' ? 'published' : 'draft',
+    discountType: ((p.discount_type as DiscountType | null) ?? 'percentage'),
+    // Prefer the unified value; fall back to the legacy percent so an un-migrated
+    // row still edits correctly (0010 backfills discount_value going forward).
+    discountValue:
+      p.discount_value != null
+        ? Number(p.discount_value)
+        : p.discount_pct != null
+          ? Number(p.discount_pct)
+          : null,
+    status: normalizeStatus(p.status),
+    detailStatus: (p.detail_status as string) === 'published' ? 'published' : 'draft',
     isBestSeller: !!p.is_best_seller,
     isFeatured: !!p.is_featured,
     deliveryDays: (p.delivery_days as number | null) ?? null,
@@ -158,6 +246,7 @@ export async function getProductForEdit(id: string): Promise<ProductEditData | n
     categoryIds: (catsRes.data ?? []).map((r) => r.category_id as string),
     seo: (p.seo as Record<string, unknown>) ?? {},
     noindex: !!p.noindex,
+    updatedAt: (p.updated_at as string) ?? '',
   };
 }
 
@@ -171,8 +260,9 @@ export interface SaveProductInput {
   description?: LocalizedText;
   sku?: string | null;
   basePrice: number;
-  discountPct?: number | null;
-  status: 'draft' | 'published';
+  discountType: DiscountType;
+  discountValue?: number | null;
+  status: ProductStatus;
   detailStatus?: 'draft' | 'published';
   isBestSeller: boolean;
   isFeatured: boolean;
@@ -198,6 +288,16 @@ function friendlyDbError(error: { code?: string; message?: string } | null): str
   if (error.code === '23514' && error.message?.includes('slug')) {
     return 'Slug must be lowercase letters, numbers and single hyphens (e.g. "oak-bed-frame").';
   }
+  // 22P02 = invalid text representation, e.g. a decimal sent to an int column.
+  if (error.code === '22P02') {
+    return 'One of the number fields has an invalid value (percentage discounts and day counts must be whole numbers).';
+  }
+  // PGRST204 = column not in the schema cache → a required migration is unapplied.
+  // The discount columns (0010) are written on every product save, so a DB missing
+  // 0010 rejects ALL saves — surface an actionable message instead of the raw error.
+  if (error.code === 'PGRST204' || /discount_type|discount_value/.test(error.message ?? '')) {
+    return 'The product discount columns are missing. Apply migration 0010 in Supabase (SQL Editor), then save again.';
+  }
   return error.message || 'Could not save the product.';
 }
 
@@ -214,7 +314,12 @@ export async function saveProduct(
     description: input.description ?? null,
     sku: input.sku?.trim() ? input.sku.trim() : null,
     base_price: input.basePrice,
-    discount_pct: input.discountPct ?? null,
+    // Unified discount model (0010). discount_pct is KEPT consistent (the percent
+    // for a percentage discount, else null) so the legacy column never contradicts
+    // the new one — see lib/utils.ts::resolveDiscount.
+    discount_type: input.discountType,
+    discount_value: input.discountValue ?? null,
+    discount_pct: input.discountType === 'percentage' ? (input.discountValue ?? null) : null,
     status: input.status,
     detail_status: input.detailStatus ?? 'draft',
     is_best_seller: input.isBestSeller,
@@ -232,8 +337,17 @@ export async function saveProduct(
   let productId = input.id;
 
   if (productId) {
-    const { error } = await admin.from('products').update(row).eq('id', productId);
+    // .select().maybeSingle() so a stale id (e.g. deleted in another tab between
+    // load and save) surfaces as an error instead of a silent 0-row no-op that
+    // reports success while nothing persisted.
+    const { data, error } = await admin
+      .from('products')
+      .update(row)
+      .eq('id', productId)
+      .select('id')
+      .maybeSingle();
     if (error) throw new Error(friendlyDbError(error));
+    if (!data) throw new Error('Product not found — it may have been deleted.');
   } else {
     const { data, error } = await admin
       .from('products')
@@ -245,7 +359,10 @@ export async function saveProduct(
   }
 
   // Replace gallery (product_images) — delete + re-insert with positions.
-  const gallery = (input.gallery ?? []).filter(Boolean);
+  // De-dupe (mirrors the category links below) so the server layer is
+  // self-defending regardless of caller — there's no DB unique constraint on
+  // (product_id, storage_path).
+  const gallery = Array.from(new Set((input.gallery ?? []).filter(Boolean)));
   await admin.from('product_images').delete().eq('product_id', productId);
   if (gallery.length) {
     const { error } = await admin
@@ -284,4 +401,95 @@ export async function deleteProduct(id: string): Promise<void> {
   await admin.from('media_usages').delete().eq('entity_table', 'products').eq('entity_id', id);
   const { error } = await admin.from('products').delete().eq('id', id);
   if (error) throw new Error(error.message || 'Could not delete the product.');
+}
+
+// ── Bulk operations (list-page selection actions) ───────────────────────────
+
+/** Set the lifecycle status on many products at once. Returns rows affected. */
+export async function bulkSetProductStatus(
+  ids: string[],
+  status: ProductStatus,
+  actorId?: string,
+): Promise<number> {
+  const clean = Array.from(new Set(ids.filter(Boolean)));
+  if (clean.length === 0) return 0;
+  const admin = getSupabaseAdmin();
+  // Status-only change → no media/gallery/category reconciliation needed.
+  const { error } = await admin
+    .from('products')
+    .update({ status, updated_by: actorId ?? null })
+    .in('id', clean);
+  if (error) throw new Error(error.message || 'Could not update the selected products.');
+  return clean.length;
+}
+
+/**
+ * Delete many products. Runs the single-product delete per id so each one clears
+ * its media_usages rows (loose-coupled — no FK cascade). Returns rows affected.
+ */
+export async function bulkDeleteProducts(ids: string[]): Promise<number> {
+  const clean = Array.from(new Set(ids.filter(Boolean)));
+  for (const id of clean) await deleteProduct(id);
+  return clean.length;
+}
+
+// ── Duplicate ────────────────────────────────────────────────────────────────
+
+/** Append a "(Copy)" suffix per locale, preserving empties. */
+function withCopySuffix(name: LocalizedText): LocalizedText {
+  return {
+    he: name.he ? `${name.he} (עותק)` : '',
+    en: name.en ? `${name.en} (Copy)` : '',
+  };
+}
+
+/** Find a free `${base}-copy[-N]` slug so a duplicate never collides. */
+async function uniqueCopySlug(base: string): Promise<string> {
+  const admin = getSupabaseAdmin();
+  for (let n = 1; n < 1000; n++) {
+    const candidate = n === 1 ? `${base}-copy` : `${base}-copy-${n}`;
+    const { data } = await admin.from('products').select('id').eq('slug', candidate).maybeSingle();
+    if (!data) return candidate;
+  }
+  // Extremely unlikely fallback — keep it valid (lowercase/hyphen) and unique-ish.
+  return `${base}-copy-${Date.now()}`;
+}
+
+/**
+ * Duplicate a product into a new DRAFT. Copies content, gallery and category
+ * links (via saveProduct, so media usages reconcile too). The copy drops the SKU
+ * (unique) and the featured flag (placement shouldn't clone), and starts unlisted.
+ */
+export async function duplicateProduct(
+  id: string,
+  actorId?: string,
+): Promise<{ id: string }> {
+  const src = await getProductForEdit(id);
+  if (!src) throw new Error('Product not found.');
+
+  const slug = await uniqueCopySlug(src.slug);
+  const input: SaveProductInput = {
+    slug,
+    name: withCopySuffix(src.name),
+    subtitle: src.subtitle,
+    description: src.description,
+    sku: null, // SKU is unique — a copy can't share it.
+    basePrice: src.basePrice,
+    discountType: src.discountType,
+    discountValue: src.discountValue,
+    status: 'draft', // a fresh copy starts unlisted
+    detailStatus: 'draft',
+    isBestSeller: src.isBestSeller,
+    isFeatured: false, // don't clone home-page placement
+    deliveryDays: src.deliveryDays,
+    productionDaysMin: src.productionDaysMin,
+    productionDaysMax: src.productionDaysMax,
+    highlights: src.highlights,
+    imagePath: src.imagePath,
+    gallery: src.gallery,
+    categoryIds: src.categoryIds,
+    seo: src.seo,
+    noindex: src.noindex,
+  };
+  return saveProduct(input, actorId);
 }

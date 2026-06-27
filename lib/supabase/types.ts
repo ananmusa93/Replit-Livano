@@ -1,4 +1,4 @@
-import type { LocalizedText } from '@/lib/utils';
+import type { DiscountType, LocalizedText } from '@/lib/utils';
 
 /**
  * App-facing domain types. The data layer (lib/server/*) maps DB rows OR seed
@@ -20,6 +20,9 @@ export type Product = {
   name: LocalizedText;
   image: string;
   basePrice: number;
+  discountType?: DiscountType | null;
+  discountValue?: number | null;
+  /** @deprecated legacy percentage-only field; kept for seed / back-compat. Read via resolveDiscount(). */
   discountPct?: number | null;
   rating: number; // 0–5
   reviewCount: number;

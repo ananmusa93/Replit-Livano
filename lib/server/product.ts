@@ -38,6 +38,8 @@ function rowToCatalogProduct(r: Row): Product {
     name: r.name,
     image: r.image_path,
     basePrice: Number(r.base_price),
+    discountType: r.discount_type ?? 'percentage',
+    discountValue: r.discount_value ?? null,
     discountPct: r.discount_pct ?? null,
     rating: Number(r.rating ?? 0),
     reviewCount: r.review_count ?? 0,

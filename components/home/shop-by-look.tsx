@@ -27,7 +27,7 @@ export async function ShopByLook() {
         product: {
           slug: product.slug,
           name: pick(product.name as LocalizedText, locale),
-          price: formatPrice(salePrice(product.basePrice, product.discountPct), locale),
+          price: formatPrice(salePrice(product), locale),
           image: imageUrl(product.image),
         },
       };

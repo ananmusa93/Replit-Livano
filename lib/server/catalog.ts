@@ -1,5 +1,6 @@
 import { getSupabaseServer } from '@/lib/supabase/server';
 import * as seed from '@/lib/data/seed';
+import { resolveDiscount } from '@/lib/utils';
 import type { Category, Product } from '@/lib/supabase/types';
 
 export type SortOption = 'featured' | 'price_asc' | 'price_desc' | 'newest' | 'best_selling';
@@ -28,6 +29,8 @@ function mapProduct(r: Record<string, any>): Product {
     name: r.name,
     image: r.image_path,
     basePrice: Number(r.base_price),
+    discountType: r.discount_type ?? 'percentage',
+    discountValue: r.discount_value ?? null,
     discountPct: r.discount_pct ?? null,
     rating: Number(r.rating ?? 0),
     reviewCount: r.review_count ?? 0,
@@ -100,7 +103,12 @@ export async function getProductsCatalog(
         .eq('status', 'published');
 
       if (q) query = query.ilike('name->>he', `%${q}%`);
-      if (promo === 'sale') query = query.not('discount_pct', 'is', null);
+      // "On sale" = a positive discount of EITHER type. Mirror resolveDiscount's
+      // legacy fallback (value>0 OR value-null-but-legacy-pct>0) so the filter can
+      // never disagree with the price/badge the storefront renders for a row.
+      if (promo === 'sale') {
+        query = query.or('discount_value.gt.0,and(discount_value.is.null,discount_pct.gt.0)');
+      }
       if (promo === 'best') query = query.eq('is_best_seller', true);
       if (minPrice > 0) query = query.gte('base_price', minPrice);
       if (maxPrice < 99999) query = query.lte('base_price', maxPrice);
@@ -146,7 +154,7 @@ export async function getProductsCatalog(
       (p) => p.name.he.toLowerCase().includes(lq) || p.name.en.toLowerCase().includes(lq),
     );
   }
-  if (promo === 'sale') products = products.filter((p) => p.discountPct);
+  if (promo === 'sale') products = products.filter((p) => resolveDiscount(p));
   if (promo === 'best') products = products.filter((p) => p.isBestSeller);
   if (minPrice > 0) products = products.filter((p) => p.basePrice >= minPrice);
   if (maxPrice < 99999) products = products.filter((p) => p.basePrice <= maxPrice);

@@ -1,5 +1,5 @@
 import type { Locale } from '@/lib/i18n/routing';
-import { pick } from '@/lib/utils';
+import { discountAmount, pick, resolveDiscount } from '@/lib/utils';
 import type {
   AddonsGroup,
   AddonsSelection,
@@ -26,7 +26,7 @@ export interface ComputedConfig {
   optionsDelta: number;
   /** listUnit * quantity (pre-discount). */
   subtotal: number;
-  /** Currency amount discounted (subtotal * discountPct). */
+  /** Currency amount discounted (type-aware: percentage or fixed, per unit × qty). */
   discount: number;
   /** subtotal - discount. */
   total: number;
@@ -187,7 +187,10 @@ export function computeConfig(
 
   const listUnit = product.basePrice + optionsDelta;
   const subtotal = listUnit * quantity;
-  const discount = product.discountPct ? Math.round(subtotal * (product.discountPct / 100)) : 0;
+  // Discount is computed PER UNIT (on the configured list-unit price, incl. option
+  // deltas) and multiplied by quantity — so a percentage and a fixed (₪) amount
+  // are both applied consistently and match the per-unit price the cards show.
+  const discount = discountAmount(listUnit, resolveDiscount(product)) * quantity;
   const total = subtotal - discount;
 
   return {

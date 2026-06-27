@@ -5,7 +5,7 @@ import { X, ExternalLink, Heart } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { Rating } from '@/components/ui/rating';
 import { imageUrl } from '@/lib/storage';
-import { formatPrice, pick, salePrice } from '@/lib/utils';
+import { discountBadge, formatPrice, pick, salePrice } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 import type { Product } from '@/lib/supabase/types';
 
@@ -18,8 +18,9 @@ interface Props {
 
 export function QuickViewModal({ product, locale, onClose, t }: Props) {
   const name = pick(product.name, locale);
-  const onSale = Boolean(product.discountPct);
-  const final = salePrice(product.basePrice, product.discountPct);
+  const final = salePrice(product);
+  const onSale = final < product.basePrice;
+  const badge = discountBadge(product, locale);
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -62,9 +63,9 @@ export function QuickViewModal({ product, locale, onClose, t }: Props) {
               alt={name}
               className="h-full w-full object-cover"
             />
-            {onSale && (
+            {onSale && badge && (
               <span className="absolute end-3 top-3 rounded-full bg-clay px-2.5 py-1 text-xs font-semibold text-white">
-                -{product.discountPct}%
+                {badge}
               </span>
             )}
           </div>

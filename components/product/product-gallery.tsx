@@ -8,12 +8,13 @@ import { StoreImage } from '@/components/ui/store-image';
 
 export function ProductGallery({
   images,
-  discountPct,
+  saleBadge,
   name,
   locale,
 }: {
   images: string[];
-  discountPct?: number | null;
+  /** Pre-formatted sale badge, e.g. "-25%" or "-₪500" (type-aware, built by the page). */
+  saleBadge?: string | null;
   name: string;
   locale: Locale;
 }) {
@@ -75,9 +76,9 @@ export function ProductGallery({
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
       >
-        {!!discountPct && (
+        {saleBadge && (
           <div className="absolute start-3 top-3 z-10 rounded-md bg-clay px-2.5 py-1 text-xs font-bold text-white sm:start-4 sm:top-4">
-            -{discountPct}%
+            {saleBadge}
           </div>
         )}
         <button

@@ -1,36 +1,30 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getAdminUser } from '@/lib/auth/admin';
-import { hasCapability } from '@/lib/config/permissions';
 import {
   saveProduct,
   deleteProduct,
+  duplicateProduct,
+  bulkSetProductStatus,
+  bulkDeleteProducts,
   type SaveProductInput,
+  type ProductStatus,
 } from '@/lib/server/admin/products';
+import { ensureCapability } from '@/lib/server/admin/action-helpers';
 
 /**
- * Server Actions for the Products editor. These are the WRITE entry points —
- * they enforce the `catalog.manage` capability (the service-role client itself
- * bypasses RLS, so authorization lives HERE) and reconcile caches on success.
+ * Server Actions for the Products module. These are the WRITE entry points —
+ * they enforce the `catalog.manage` capability via the shared `ensureCapability`
+ * helper (the service-role data layer bypasses RLS, so authorization lives HERE)
+ * and reconcile the App Router cache on success.
  */
 
 export type ActionResult = { ok: true; id: string } | { ok: false; error: string };
-
-type Guard = { ok: false; error: string } | { ok: true; session: { id: string } };
-
-async function ensureManage(): Promise<Guard> {
-  const session = await getAdminUser();
-  if (!session) return { ok: false, error: 'Your session has expired. Please sign in again.' };
-  if (!hasCapability(session.profile.role, 'catalog.manage')) {
-    return { ok: false, error: 'You do not have permission to edit the catalog.' };
-  }
-  return { ok: true, session: { id: session.id } };
-}
+export type BulkResult = { ok: true; count: number } | { ok: false; error: string };
 
 export async function saveProductAction(input: SaveProductInput): Promise<ActionResult> {
-  const guard = await ensureManage();
-  if (!guard.ok) return { ok: false, error: guard.error };
+  const guard = await ensureCapability('catalog.manage');
+  if (!guard.ok) return guard;
 
   // Server-side validation (the form mirrors this, but never trust the client).
   if (!input.slug?.trim()) return { ok: false, error: 'A slug is required.' };
@@ -42,6 +36,20 @@ export async function saveProductAction(input: SaveProductInput): Promise<Action
   }
   if (!Number.isFinite(input.basePrice) || input.basePrice < 0) {
     return { ok: false, error: 'Base price must be a number of 0 or more.' };
+  }
+  if (input.discountType !== 'percentage' && input.discountType !== 'fixed') {
+    return { ok: false, error: 'Invalid discount type.' };
+  }
+  if (input.discountValue != null) {
+    if (!Number.isFinite(input.discountValue) || input.discountValue < 0) {
+      return { ok: false, error: 'Discount value must be 0 or more.' };
+    }
+    if (
+      input.discountType === 'percentage' &&
+      (!Number.isInteger(input.discountValue) || input.discountValue > 100)
+    ) {
+      return { ok: false, error: 'A percentage discount must be a whole number between 0 and 100.' };
+    }
   }
 
   try {
@@ -55,8 +63,8 @@ export async function saveProductAction(input: SaveProductInput): Promise<Action
 }
 
 export async function deleteProductAction(id: string): Promise<ActionResult> {
-  const guard = await ensureManage();
-  if (!guard.ok) return { ok: false, error: guard.error };
+  const guard = await ensureCapability('catalog.manage');
+  if (!guard.ok) return guard;
   if (!id) return { ok: false, error: 'Missing product id.' };
 
   try {
@@ -65,5 +73,50 @@ export async function deleteProductAction(id: string): Promise<ActionResult> {
     return { ok: true, id };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Could not delete the product.' };
+  }
+}
+
+export async function duplicateProductAction(id: string): Promise<ActionResult> {
+  const guard = await ensureCapability('catalog.manage');
+  if (!guard.ok) return guard;
+  if (!id) return { ok: false, error: 'Missing product id.' };
+
+  try {
+    const { id: newId } = await duplicateProduct(id, guard.session.id);
+    revalidatePath('/admin/catalog/products');
+    return { ok: true, id: newId };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Could not duplicate the product.' };
+  }
+}
+
+/**
+ * Bulk list-page action. `action` arrives from the table as a plain string
+ * (DataTable's bulk-action key), so it's narrowed here.
+ */
+export async function bulkProductsAction(action: string, ids: string[]): Promise<BulkResult> {
+  const guard = await ensureCapability('catalog.manage');
+  if (!guard.ok) return { ok: false, error: guard.error };
+  if (!ids?.length) return { ok: false, error: 'No products selected.' };
+
+  const statusByAction: Record<string, ProductStatus> = {
+    publish: 'published',
+    draft: 'draft',
+    archive: 'archived',
+  };
+
+  try {
+    let count: number;
+    if (action === 'delete') {
+      count = await bulkDeleteProducts(ids);
+    } else if (action in statusByAction) {
+      count = await bulkSetProductStatus(ids, statusByAction[action], guard.session.id);
+    } else {
+      return { ok: false, error: 'Unknown bulk action.' };
+    }
+    revalidatePath('/admin/catalog/products');
+    return { ok: true, count };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Could not update the selected products.' };
   }
 }

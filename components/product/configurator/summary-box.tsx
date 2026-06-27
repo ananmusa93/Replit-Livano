@@ -1,7 +1,7 @@
 import { Pencil } from 'lucide-react';
 import type { ComputedConfig } from '@/lib/configurator/engine';
 import type { Locale } from '@/lib/i18n/routing';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, type DiscountType } from '@/lib/utils';
 
 function SummaryRow({ label, value, price }: { label: string; value: string; price: string }) {
   return (
@@ -15,15 +15,26 @@ function SummaryRow({ label, value, price }: { label: string; value: string; pri
 
 export function SummaryBox({
   config,
-  discountPct,
+  discount,
   locale,
   onEdit,
 }: {
   config: ComputedConfig;
-  discountPct?: number | null;
+  /** Resolved discount (type + value) for the discount-line label; null = none. */
+  discount?: { type: DiscountType; value: number } | null;
   locale: Locale;
   onEdit?: () => void;
 }) {
+  // Label the discount line by type: "Discount (25%)" for a percentage,
+  // plain "Discount" for a fixed ₪ amount (the amount is shown on the right).
+  const discountLabel =
+    discount?.type === 'percentage'
+      ? locale === 'he'
+        ? `הנחה (${discount.value}%)`
+        : `Discount (${discount.value}%)`
+      : locale === 'he'
+        ? 'הנחה'
+        : 'Discount';
   return (
     <div className="rounded-2xl bg-emerald-50 p-4 sm:p-5">
       <div className="flex items-center justify-between">
@@ -73,11 +84,9 @@ export function SummaryBox({
               <span className="text-ink">{locale === 'he' ? 'סכום ביניים' : 'Subtotal'}</span>
               <span className="font-semibold text-ink">{formatPrice(config.subtotal, locale)}</span>
             </div>
-            {!!discountPct && config.discount > 0 && (
+            {!!discount && config.discount > 0 && (
               <div className="flex justify-between">
-                <span className="text-ink">
-                  {locale === 'he' ? `הנחה (${discountPct}%)` : `Discount (${discountPct}%)`}
-                </span>
+                <span className="text-ink">{discountLabel}</span>
                 <span className="font-semibold text-ink">−{formatPrice(config.discount, locale)}</span>
               </div>
             )}
