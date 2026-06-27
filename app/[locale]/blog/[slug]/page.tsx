@@ -21,6 +21,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: pick(post.title, params.locale),
     description: pick(post.excerpt, params.locale),
+    // Honor the admin "Hide from search engines" toggle.
+    robots: post.noindex ? { index: false, follow: false } : undefined,
     alternates: {
       canonical: params.locale === 'he' ? `/blog/${params.slug}` : `/en/blog/${params.slug}`,
       languages: { he: `/blog/${params.slug}`, en: `/en/blog/${params.slug}` },
@@ -62,8 +64,13 @@ export default async function BlogArticlePage({ params }: Props) {
       <section className="py-12 sm:py-16">
         <Container className="max-w-3xl">
           <p className="text-sm text-ink-muted">
-            {fmtDate(post.date)} · {pick(post.category, locale)} ·{' '}
-            {post.readMinutes + (locale === 'he' ? ' דק׳ קריאה' : ' min read')}
+            {[
+              fmtDate(post.date),
+              pick(post.category, locale),
+              post.readMinutes ? `${post.readMinutes}${locale === 'he' ? ' דק׳ קריאה' : ' min read'}` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
           {post.body.map((p, i) => (
             <p key={i} className="mt-5 text-base leading-relaxed text-ink-muted">

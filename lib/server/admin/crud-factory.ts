@@ -97,9 +97,12 @@ function defaultFriendlyError(error: { code?: string; message?: string } | null)
   return error.message || 'Could not save the record.';
 }
 
-/** Strip characters that would break a PostgREST `or=` filter string. */
+/**
+ * Strip characters that would break a PostgREST `or=` filter string, plus the
+ * `%`/`_` LIKE wildcards so a user's literal text isn't treated as a wildcard.
+ */
 function sanitizeSearch(q: string): string {
-  return q.replace(/[,()*"]/g, ' ').trim();
+  return q.replace(/[%_,()*"]/g, ' ').trim();
 }
 
 export interface Crud<TRow, TSaveInput extends { id?: string }> {

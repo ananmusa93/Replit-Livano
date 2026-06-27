@@ -173,6 +173,27 @@ export async function getNoindexSlugs(): Promise<string[]> {
   }
 }
 
+/** Published blog slugs flagged noindex — for the sitemap exclusion. */
+export async function getNoindexBlogSlugs(): Promise<string[]> {
+  const supabase = getSupabaseServer();
+  if (!supabase) return [];
+  try {
+    const { data, error } = await supabase
+      .from('blog_posts')
+      .select('slug')
+      .eq('noindex', true)
+      .eq('status', 'published');
+    if (error) {
+      console.error(`[pages] blog noindex slug list failed: ${error.message}`);
+      return [];
+    }
+    return (data ?? []).map((r) => r.slug as string);
+  } catch (err) {
+    console.error('[pages] blog noindex slug list threw:', err);
+    return [];
+  }
+}
+
 export async function getBlogMeta(): Promise<typeof pages.blogMeta> {
   const r = await getPageRow('blog');
   if (!r) return pages.blogMeta;
@@ -223,7 +244,7 @@ function mapBlogCard(r: Row): BlogPost {
     slug: r.slug,
     title: r.title,
     excerpt: r.excerpt,
-    cover: r.cover_path,
+    cover: r.cover_path ?? '', // nullable column → keep BlogPost.cover a string
     date: r.published_at,
   };
 }
@@ -236,6 +257,7 @@ function mapBlogDetail(r: Row): BlogPostDetail {
     category: r.category ?? { he: '', en: '' },
     readMinutes: r.read_minutes ?? 0,
     body: (r.body ?? []) as pages.BlogArticleBody['body'],
+    noindex: !!r.noindex,
   };
 }
 
@@ -248,7 +270,7 @@ export async function getBlogList(): Promise<BlogPost[]> {
   );
 }
 
-export type BlogPostDetail = BlogPost & pages.BlogArticleBody;
+export type BlogPostDetail = BlogPost & pages.BlogArticleBody & { noindex: boolean };
 export async function getBlogPost(slug: string): Promise<BlogPostDetail | null> {
   const supabase = getSupabaseServer();
   if (supabase) {
@@ -273,7 +295,7 @@ export async function getBlogPost(slug: string): Promise<BlogPostDetail | null> 
   const post = seed.blogPosts.find((p) => p.slug === slug);
   const article = pages.blogArticles[slug];
   if (!post || !article) return null;
-  return { ...post, ...article };
+  return { ...post, ...article, noindex: false };
 }
 
 export async function getRelatedPosts(slug: string, limit = 3): Promise<BlogPost[]> {

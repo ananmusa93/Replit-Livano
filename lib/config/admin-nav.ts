@@ -72,7 +72,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     label: 'Website',
     href: '/admin/website',
     cap: 'content.manage',
-    soon: true,
     description: 'Homepage, pages and blog content.',
     children: [
       {
@@ -96,7 +95,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
         label: 'Blog',
         href: '/admin/website/blog',
         cap: 'content.manage',
-        soon: true,
         description: 'Articles and editorial content.',
       },
     ],

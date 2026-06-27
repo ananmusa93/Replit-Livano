@@ -142,7 +142,7 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
         slug: r.slug,
         title: r.title,
         excerpt: r.excerpt,
-        cover: r.cover_path,
+        cover: r.cover_path ?? '', // nullable column → keep BlogPost.cover a string
         date: r.published_at,
       })),
     seed.blogPosts,
