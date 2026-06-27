@@ -120,7 +120,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
         label: 'Categories',
         href: '/admin/catalog/categories',
         cap: 'catalog.view',
-        soon: true,
         description: 'Organize the catalog into browsable categories.',
       },
       {
@@ -128,7 +127,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
         label: 'Collections',
         href: '/admin/catalog/collections',
         cap: 'catalog.view',
-        soon: true,
         description: 'Curated groupings and seasonal campaigns.',
       },
       {

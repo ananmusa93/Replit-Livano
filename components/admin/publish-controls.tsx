@@ -28,6 +28,7 @@ export function PublishControls({
   status,
   onStatusChange,
   statuses = ['draft', 'published'],
+  title = 'Publishing',
   onSave,
   saving = false,
   saveLabel = 'Save',
@@ -38,9 +39,12 @@ export function PublishControls({
   previewHref,
   updatedAt,
 }: {
-  status: string;
-  onStatusChange: (status: string) => void;
+  /** Lifecycle status. Omit (with onStatusChange) for entities without one (categories/collections). */
+  status?: string;
+  onStatusChange?: (status: string) => void;
   statuses?: string[];
+  /** Card heading (defaults to "Publishing"). */
+  title?: string;
   onSave: () => void;
   saving?: boolean;
   saveLabel?: string;
@@ -57,14 +61,16 @@ export function PublishControls({
 
   return (
     <div className="space-y-4 rounded-2xl border border-sand-200 bg-white p-5">
-      <h2 className="text-base font-semibold text-ink">Publishing</h2>
+      <h2 className="text-base font-semibold text-ink">{title}</h2>
 
-      <SelectField
-        label="Status"
-        value={status}
-        onChange={onStatusChange}
-        options={statuses.map((s) => ({ value: s, label: STATUS_LABELS[s] ?? s }))}
-      />
+      {status !== undefined && onStatusChange && (
+        <SelectField
+          label="Status"
+          value={status}
+          onChange={onStatusChange}
+          options={statuses.map((s) => ({ value: s, label: STATUS_LABELS[s] ?? s }))}
+        />
+      )}
 
       {updatedAt && <p className="text-xs text-ink-muted">Last updated {updatedAt}</p>}
 

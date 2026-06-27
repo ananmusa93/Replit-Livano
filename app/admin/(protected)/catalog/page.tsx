@@ -12,8 +12,8 @@ export const dynamic = 'force-dynamic';
 
 const ITEMS: { title: string; desc: string; href?: string; Icon: typeof Package }[] = [
   { title: 'Products', desc: 'Create and edit products, images, pricing and configurator.', href: '/admin/catalog/products', Icon: Package },
-  { title: 'Categories', desc: 'Organize the catalog into rooms, item types and brands.', Icon: FolderTree },
-  { title: 'Collections', desc: 'Curated groupings featured across the storefront.', Icon: Layers },
+  { title: 'Categories', desc: 'Organize the catalog into rooms, item types and brands.', href: '/admin/catalog/categories', Icon: FolderTree },
+  { title: 'Collections', desc: 'Curated groupings featured across the storefront.', href: '/admin/catalog/collections', Icon: Layers },
 ];
 
 export default async function CatalogHub() {
