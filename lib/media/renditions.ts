@@ -71,11 +71,14 @@ export const MEDIA_CONTEXT: Record<MediaContext, ContextSpec> = {
 };
 
 /**
- * Master switch for the rendition serving path. Stays `false` until the Phase 1
- * generator + backfill are in place; flipping it makes resolveImage serve the
- * deterministic rendition URLs computed by {@link renditionKey}.
+ * Master switch for the rendition SERVING path. Env-driven so it can be flipped
+ * from the host (Vercel → Environment Variables) AFTER the backfill has generated
+ * renditions for every existing asset — without a code change. Keep it OFF until
+ * then: enabling it before backfill would point at not-yet-generated files.
+ * `NEXT_PUBLIC_` so it's inlined for both server and client renders of StoreImage
+ * (changing it requires a redeploy, which is the intended "config flip" gate).
  */
-export const RENDITIONS_ENABLED = false;
+export const RENDITIONS_ENABLED = process.env.NEXT_PUBLIC_RENDITIONS_ENABLED === 'true';
 
 /**
  * Deterministic storage key for a rendition, derived purely from the original

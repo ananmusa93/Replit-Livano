@@ -172,7 +172,21 @@ export async function uploadAsset(input: UploadAssetInput): Promise<MediaAsset> 
     await admin.storage.from(BUCKET).remove([storageKey]).catch(() => {});
     throw new Error(`Asset registration failed: ${error?.message ?? 'unknown'}`);
   }
-  return mapAsset(data);
+
+  const asset = mapAsset(data);
+
+  // Phase 1: generate physical renditions (thumb/sm/md/lg WebP) from the original.
+  // Best-effort — a failure here must NEVER fail the upload (the resolver falls back
+  // to the original). Dynamically imported so the native `sharp` binary only loads on
+  // the upload path, not in the list/delete/update route bundles.
+  try {
+    const { generateRenditions } = await import('@/lib/server/renditions-generate');
+    await generateRenditions(asset, input.bytes);
+  } catch (err) {
+    console.error('[media] rendition generation failed (upload still succeeded):', err);
+  }
+
+  return asset;
 }
 
 export interface UpdateAssetPatch {

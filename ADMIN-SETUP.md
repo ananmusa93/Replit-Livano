@@ -86,6 +86,14 @@ re-run).
 > After 0001, confirm **Storage → Buckets** shows a single public `media`
 > bucket (one bucket for all website images). If not, create it (public) manually.
 
+> **Image renditions (enterprise pipeline).** New uploads auto-generate optimized
+> WebP variants (thumb/sm/md/lg) into `media/renditions/…` + `media_renditions`.
+> To switch the storefront over to serving them: (1) in the admin **Media Library**
+> picker click **Optimize** to backfill renditions for existing images, then (2) set
+> `NEXT_PUBLIC_RENDITIONS_ENABLED=true` in the host env and redeploy. Leave it
+> **off** until the backfill has run (otherwise pre-pipeline images would 404).
+> No migration needed — `media_renditions` ships in 0006.
+
 ---
 
 ## 3. Lock down Auth (important)

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { X, UploadCloud, Search, Check, Loader2, ImageOff, Trash2 } from 'lucide-react';
+import { X, UploadCloud, Search, Check, Loader2, ImageOff, Trash2, Wand2 } from 'lucide-react';
 import { StoreImage } from '@/components/ui/store-image';
 import { compressImage } from '@/lib/media/image-compress';
 import { cn } from '@/lib/utils';
@@ -55,6 +55,7 @@ export function MediaPicker({
   /** Bulk-upload progress: how many of the batch are done. */
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [backfilling, setBackfilling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -214,6 +215,48 @@ export function MediaPicker({
     }
   }, []);
 
+  // Generate optimized renditions for the WHOLE library (one paginated page per
+  // request; loop until done). Idempotent — already-optimized images are skipped.
+  const runBackfill = useCallback(async () => {
+    if (
+      !window.confirm(
+        'Generate optimized image renditions for the entire media library? Safe to run anytime (already-optimized images are skipped).',
+      )
+    ) {
+      return;
+    }
+    setBackfilling(true);
+    setError(null);
+    setNotice(null);
+    let offset = 0;
+    let scanned = 0;
+    let processed = 0;
+    let failed = 0;
+    try {
+      // Hard iteration cap as a runaway guard (each page advances offset).
+      for (let i = 0; i < 2000; i++) {
+        const res = await fetch(`/api/admin/media/renditions/backfill?offset=${offset}&limit=8`, {
+          method: 'POST',
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error || 'Optimization failed.');
+        scanned += json.scanned ?? 0;
+        processed += json.processed ?? 0;
+        failed += json.failed ?? 0;
+        offset = json.nextOffset ?? offset;
+        setNotice(`Optimizing… ${scanned} scanned, ${processed} generated${failed ? `, ${failed} failed` : ''}`);
+        if (json.done) break;
+      }
+      setNotice(
+        `Optimization complete — ${processed} image${processed === 1 ? '' : 's'} generated${failed ? `, ${failed} failed` : ''}.`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Optimization failed.');
+    } finally {
+      setBackfilling(false);
+    }
+  }, []);
+
   const toggle = (asset: MediaAsset) => {
     setSelected((prev) => {
       if (multiple) {
@@ -291,6 +334,17 @@ export function MediaPicker({
             className="hidden"
             onChange={(e) => handleUpload(e.target.files)}
           />
+          {/* Library maintenance: generate optimized renditions for existing images. */}
+          <button
+            type="button"
+            onClick={runBackfill}
+            disabled={backfilling || uploading}
+            title="Generate optimized renditions for the whole library"
+            className="flex items-center gap-2 rounded-lg border border-sand-300 px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:bg-sand-100 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+          >
+            {backfilling ? <Loader2 size={15} className="animate-spin" /> : <Wand2 size={15} />}
+            {backfilling ? 'Optimizing…' : 'Optimize'}
+          </button>
         </div>
 
         {/* Grid */}
