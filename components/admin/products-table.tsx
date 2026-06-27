@@ -4,20 +4,11 @@ import { useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import {
-  Pencil,
-  Copy,
-  ExternalLink,
-  Trash2,
-  ImageOff,
-  Star,
-  Sparkles,
-  Search,
-} from 'lucide-react';
+import { Pencil, Copy, ExternalLink, Trash2, ImageOff, Star, Sparkles, Search } from 'lucide-react';
 import { DataTable, type Column, type SortDir } from './data-table';
-import type { ProductListRow } from '@/lib/server/admin/products';
-import { imageUrl } from '@/lib/storage';
-import { discountBadge, pick } from '@/lib/utils';
+import { StoreImage } from '@/components/ui/store-image';
+import type { ProductListRow, TaxonomyRef } from '@/lib/server/admin/products';
+import { discountBadge, pick, type LocalizedText } from '@/lib/utils';
 import {
   bulkProductsAction,
   duplicateProductAction,
@@ -25,26 +16,19 @@ import {
 } from '@/app/admin/(protected)/catalog/products/actions';
 
 /**
- * Products list, built on the shared DataTable (Slice 2). Sort + pagination are
- * URL-driven (DataTable owns that); search + status filter live in the toolbar
- * GET form (also URL-driven), so the PAGE stays a fast Server Component. Only the
- * selection/bulk + per-row write actions are client concerns and live here.
- *
- * All mutating affordances (bulk bar, row edit/duplicate/delete) are gated on
- * `canManage`; a view-only user sees just Preview. Authorization is still
- * enforced server-side in the actions — this only hides what they can't do.
+ * Products list — WooCommerce-grade usability on the shared DataTable. Search +
+ * filters (category, collection, status, featured, bestseller) are URL-driven (the
+ * page re-queries server-side); sort + pagination are DataTable's; selection/bulk +
+ * per-row writes are the only client concerns. All mutating affordances are gated on
+ * `canManage`; authorization is still enforced server-side in the actions.
  */
+
+export type FilterOption = { id: string; name: LocalizedText };
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  // Fixed UTC zone → server and client SSR render the same string (no hydration drift).
-  return d.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -61,11 +45,26 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+/** Compact taxonomy chips: first two names + "+N". */
+function TaxonomyChips({ items }: { items: TaxonomyRef[] }) {
+  if (items.length === 0) return <span className="text-xs text-sand-400">—</span>;
+  const shown = items.slice(0, 2);
+  const extra = items.length - shown.length;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {shown.map((t) => (
+        <span key={t.id} className="inline-flex max-w-[120px] truncate rounded bg-sand-100 px-1.5 py-0.5 text-[11px] text-ink-muted">
+          {pick(t.name, 'en') || pick(t.name, 'he') || '—'}
+        </span>
+      ))}
+      {extra > 0 && <span className="inline-flex rounded bg-sand-100 px-1.5 py-0.5 text-[11px] text-ink-muted">+{extra}</span>}
+    </div>
+  );
+}
+
 function RowActions({ row, canManage }: { row: ProductListRow; canManage: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-
-  const previewHref = `/product/${row.slug}`;
   const iconBtn =
     'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sand-300 text-ink-muted transition-colors hover:bg-sand-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay disabled:opacity-50';
 
@@ -75,9 +74,7 @@ function RowActions({ row, canManage }: { row: ProductListRow; canManage: boolea
       if (res.ok) {
         toast.success('Product duplicated as a draft.');
         router.push(`/admin/catalog/products/${res.id}`);
-      } else {
-        toast.error(res.error);
-      }
+      } else toast.error(res.error);
     });
 
   const onDelete = () => {
@@ -88,23 +85,17 @@ function RowActions({ row, canManage }: { row: ProductListRow; canManage: boolea
       if (res.ok) {
         toast.success('Product deleted.');
         router.refresh();
-      } else {
-        toast.error(res.error);
-      }
+      } else toast.error(res.error);
     });
   };
 
   return (
     <div className="flex items-center justify-end gap-1.5">
-      <Link
-        href={previewHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Preview on the storefront"
-        className={iconBtn}
-      >
-        <ExternalLink size={15} />
-      </Link>
+      {row.status === 'published' && (
+        <Link href={`/product/${row.slug}`} target="_blank" rel="noopener noreferrer" title="Preview on the storefront" className={iconBtn}>
+          <ExternalLink size={15} />
+        </Link>
+      )}
       {canManage && (
         <>
           <Link href={`/admin/catalog/products/${row.id}`} title="Edit" className={iconBtn}>
@@ -135,6 +126,12 @@ export function ProductsTable({
   sort,
   q,
   status,
+  categoryId,
+  collectionId,
+  featured,
+  bestseller,
+  categoryOptions,
+  collectionOptions,
   canManage,
 }: {
   rows: ProductListRow[];
@@ -143,9 +140,18 @@ export function ProductsTable({
   sort: { key: string; dir: SortDir };
   q: string;
   status: string;
+  categoryId: string;
+  collectionId: string;
+  featured: boolean;
+  bestseller: boolean;
+  categoryOptions: FilterOption[];
+  collectionOptions: FilterOption[];
   canManage: boolean;
 }) {
   const router = useRouter();
+
+  const selectCls =
+    'rounded-lg border border-sand-300 bg-white px-3 py-2 text-sm text-ink focus:border-clay focus:outline-none focus:ring-1 focus:ring-clay';
 
   const columns: Column<ProductListRow>[] = [
     {
@@ -155,10 +161,9 @@ export function ProductsTable({
       render: (p) => {
         const inner = (
           <>
-            <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-sand-200 bg-sand-100 text-ink-muted">
+            <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-sand-200 bg-sand-100 text-ink-muted">
               {p.imagePath ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={imageUrl(p.imagePath)} alt="" className="h-full w-full object-cover" />
+                <StoreImage path={p.imagePath} alt="" fill context="thumb" className="object-cover" />
               ) : (
                 <ImageOff size={16} />
               )}
@@ -167,14 +172,10 @@ export function ProductsTable({
               <span className="block truncate font-medium text-ink group-hover:text-clay">
                 {pick(p.name, 'en') || pick(p.name, 'he') || '(untitled)'}
               </span>
-              <span className="block truncate text-xs text-ink-muted" dir="ltr">
-                /{p.slug}
-              </span>
+              <span className="block truncate text-xs text-ink-muted" dir="ltr">/{p.slug}</span>
             </span>
           </>
         );
-        // The name cell links to the (manage-gated) editor. For a view-only user
-        // render it static so the click isn't a dead end at /admin?forbidden=1.
         return canManage ? (
           <Link href={`/admin/catalog/products/${p.id}`} className="group flex items-center gap-3">
             {inner}
@@ -185,24 +186,27 @@ export function ProductsTable({
       },
     },
     {
+      key: 'sku',
+      header: 'SKU',
+      render: (p) => <span dir="ltr" className="whitespace-nowrap text-xs text-ink-muted">{p.sku || '—'}</span>,
+    },
+    {
       key: 'price',
       header: 'Price',
       sortable: true,
-      render: (p) => (
-        <span dir="ltr" className="whitespace-nowrap text-ink">
-          ₪{p.basePrice.toLocaleString()}
-          {discountBadge(p, 'en') ? (
-            <span className="ms-1 text-xs text-emerald-600">{discountBadge(p, 'en')}</span>
-          ) : null}
-        </span>
-      ),
+      render: (p) => {
+        const badge = discountBadge(p, 'en');
+        return (
+          <span dir="ltr" className="whitespace-nowrap text-ink">
+            ₪{p.basePrice.toLocaleString()}
+            {badge ? <span className="ms-1 text-xs text-emerald-600">{badge}</span> : null}
+          </span>
+        );
+      },
     },
-    {
-      key: 'status',
-      header: 'Status',
-      sortable: true,
-      render: (p) => <StatusBadge status={p.status} />,
-    },
+    { key: 'categories', header: 'Categories', render: (p) => <TaxonomyChips items={p.categories} /> },
+    { key: 'collections', header: 'Collections', render: (p) => <TaxonomyChips items={p.collections} /> },
+    { key: 'status', header: 'Status', sortable: true, render: (p) => <StatusBadge status={p.status} /> },
     {
       key: 'flags',
       header: 'Flags',
@@ -218,15 +222,13 @@ export function ProductsTable({
       key: 'updated',
       header: 'Updated',
       sortable: true,
-      render: (p) => (
-        <span className="whitespace-nowrap text-xs text-ink-muted">{fmtDate(p.updatedAt)}</span>
-      ),
+      render: (p) => <span className="whitespace-nowrap text-xs text-ink-muted">{fmtDate(p.updatedAt)}</span>,
     },
   ];
 
   const toolbar = (
     <form method="get" className="flex flex-wrap items-center gap-2">
-      <div className="relative min-w-[220px] flex-1">
+      <div className="relative min-w-[200px] flex-1">
         <Search size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-muted" />
         <input
           type="search"
@@ -236,17 +238,33 @@ export function ProductsTable({
           className="w-full rounded-lg border border-sand-300 bg-white py-2 ps-9 pe-3 text-sm text-ink placeholder:text-ink-muted focus:border-clay focus:outline-none focus:ring-1 focus:ring-clay"
         />
       </div>
-      <select
-        name="status"
-        defaultValue={status}
-        className="rounded-lg border border-sand-300 bg-white px-3 py-2 text-sm text-ink focus:border-clay focus:outline-none focus:ring-1 focus:ring-clay"
-      >
+      <select name="category" defaultValue={categoryId} aria-label="Filter by category" className={selectCls}>
+        <option value="">All categories</option>
+        {categoryOptions.map((o) => (
+          <option key={o.id} value={o.id}>{pick(o.name, 'en') || pick(o.name, 'he') || '(untitled)'}</option>
+        ))}
+      </select>
+      <select name="collection" defaultValue={collectionId} aria-label="Filter by collection" className={selectCls}>
+        <option value="">All collections</option>
+        {collectionOptions.map((o) => (
+          <option key={o.id} value={o.id}>{pick(o.name, 'en') || pick(o.name, 'he') || '(untitled)'}</option>
+        ))}
+      </select>
+      <select name="status" defaultValue={status} aria-label="Filter by status" className={selectCls}>
         <option value="">All statuses</option>
         <option value="published">Published</option>
         <option value="draft">Draft</option>
         <option value="archived">Archived</option>
       </select>
-      {/* Preserve the active sort across a new search; page resets to 1 (omitted). */}
+      <select name="featured" defaultValue={featured ? '1' : ''} aria-label="Filter by featured" className={selectCls}>
+        <option value="">Featured: any</option>
+        <option value="1">Featured only</option>
+      </select>
+      <select name="bestseller" defaultValue={bestseller ? '1' : ''} aria-label="Filter by best seller" className={selectCls}>
+        <option value="">Best seller: any</option>
+        <option value="1">Best sellers only</option>
+      </select>
+      {/* Preserve the active sort across a new filter; page resets to 1 (omitted). */}
       <input type="hidden" name="sort" value={sort.key} />
       <input type="hidden" name="dir" value={sort.dir} />
       <button
@@ -273,6 +291,8 @@ export function ProductsTable({
               { key: 'publish', label: 'Publish' },
               { key: 'draft', label: 'Move to draft' },
               { key: 'archive', label: 'Archive' },
+              { key: 'feature', label: 'Feature' },
+              { key: 'unfeature', label: 'Unfeature' },
               { key: 'delete', label: 'Delete', destructive: true },
             ]
           : []
@@ -284,15 +304,17 @@ export function ProductsTable({
               if (res.ok) {
                 toast.success(`${res.count} product${res.count === 1 ? '' : 's'} updated.`);
                 router.refresh();
-              } else {
-                toast.error(res.error);
-              }
+              } else toast.error(res.error);
             }
           : undefined
       }
       actions={(p) => <RowActions row={p} canManage={canManage} />}
       toolbar={toolbar}
-      emptyMessage={q || status ? 'No products match your filters.' : 'No products yet.'}
+      emptyMessage={
+        q || status || categoryId || collectionId || featured || bestseller
+          ? 'No products match your filters.'
+          : 'No products yet.'
+      }
     />
   );
 }

@@ -4,7 +4,7 @@ import { useMemo, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Pencil, Copy, ExternalLink, Trash2, ImageOff, Sparkles, Search, Eye, EyeOff } from 'lucide-react';
+import { Pencil, Copy, ExternalLink, Trash2, ImageOff, Sparkles, Search } from 'lucide-react';
 import { DataTable, type Column } from './data-table';
 import { StoreImage } from '@/components/ui/store-image';
 import { pick } from '@/lib/utils';
@@ -97,13 +97,47 @@ export function CategoriesTable({
     return m;
   }, [rows]);
 
+  // Parent → child tree order with depth (for the indented hierarchy). When a
+  // search is active the structure may be broken by filtering, so render flat.
+  const { ordered, depthById } = useMemo(() => {
+    const depthById = new Map<string, number>();
+    if (q) {
+      rows.forEach((r) => depthById.set(r.id, 0));
+      return { ordered: rows, depthById };
+    }
+    const ids = new Set(rows.map((r) => r.id));
+    const childrenOf = new Map<string, AdminCategory[]>();
+    const roots: AdminCategory[] = [];
+    for (const r of rows) {
+      if (r.parentId && ids.has(r.parentId)) {
+        const arr = childrenOf.get(r.parentId) ?? [];
+        arr.push(r);
+        childrenOf.set(r.parentId, arr);
+      } else {
+        roots.push(r); // top-level (no parent, or parent outside the current set)
+      }
+    }
+    const ordered: AdminCategory[] = [];
+    const visit = (node: AdminCategory, depth: number) => {
+      depthById.set(node.id, depth);
+      ordered.push(node);
+      for (const child of childrenOf.get(node.id) ?? []) visit(child, depth + 1);
+    };
+    for (const root of roots) visit(root, 0);
+    // Defensive: never drop a row (e.g. if a cycle ever slipped through).
+    for (const r of rows) if (!depthById.has(r.id)) { depthById.set(r.id, 0); ordered.push(r); }
+    return { ordered, depthById };
+  }, [rows, q]);
+
   const columns: Column<AdminCategory>[] = [
     {
       key: 'name',
       header: 'Category',
       render: (c) => {
+        const depth = depthById.get(c.id) ?? 0;
         const inner = (
           <>
+            {depth > 0 && <span className="select-none text-sand-400" aria-hidden>└</span>}
             <span className="relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg border border-sand-200 bg-sand-100 text-ink-muted">
               {c.imagePath ? (
                 <StoreImage path={c.imagePath} alt="" fill context="thumb" className="object-cover" />
@@ -119,12 +153,13 @@ export function CategoriesTable({
             </span>
           </>
         );
+        const style = depth > 0 ? { paddingInlineStart: depth * 20 } : undefined;
         return canManage ? (
-          <Link href={`/admin/catalog/categories/${c.id}`} className="group flex items-center gap-3">
+          <Link href={`/admin/catalog/categories/${c.id}`} style={style} className="group flex items-center gap-3">
             {inner}
           </Link>
         ) : (
-          <div className="flex items-center gap-3">{inner}</div>
+          <div style={style} className="flex items-center gap-3">{inner}</div>
         );
       },
     },
@@ -201,7 +236,7 @@ export function CategoriesTable({
 
   return (
     <DataTable<AdminCategory>
-      rows={rows}
+      rows={ordered}
       columns={columns}
       getRowId={(c) => c.id}
       selectable={canManage}

@@ -75,10 +75,15 @@ re-run).
     `discount_pct`. **Required to create or edit products in the admin** — the
     Products editor writes `discount_type`/`discount_value` on every save, so a DB
     missing this migration rejects all product saves (not just discount changes).
-11. `supabase/seed.sql` — *(optional but recommended)* fills the content tables so
+11. `supabase/migrations/0011_product_collections.sql` — adds the `product_collections`
+    join table (a product can belong to many collections, like categories) + a
+    future-ready `position` on both product join tables. **Required to save products**
+    once the catalog enhancement is deployed — the Product editor writes collection
+    links on every save. Additive; mirrors `product_categories` RLS/grants.
+12. `supabase/seed.sql` — *(optional but recommended)* fills the content tables so
     the storefront renders real data instead of the in-repo seed.
 
-> Migrations **0003–0010** are additive and idempotent. The storefront read paths
+> Migrations **0003–0011** are additive and idempotent. The storefront read paths
 > tolerate a not-yet-applied migration (they degrade gracefully), but the admin
 > **write** paths require the matching migration — always run every numbered
 > migration **in order, through the latest**, before using the dashboard CMS.

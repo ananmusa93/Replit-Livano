@@ -11,6 +11,7 @@ import { Section } from './section';
 import { MediaField } from './media-field';
 import { TabbedEntityEditor, type EditorTab } from './tabbed-entity-editor';
 import { PublishControls } from './publish-controls';
+import { RelatedProductsPanel } from './related-products-panel';
 import {
   saveCategoryAction,
   deleteCategoryAction,
@@ -21,6 +22,7 @@ import type {
   CategoryType,
   SaveCategoryInput,
 } from '@/lib/server/admin/categories';
+import type { AssignedProduct } from '@/lib/server/admin/products';
 
 /**
  * Tabbed Category editor on the shared kit (TabbedEntityEditor + PublishControls +
@@ -65,9 +67,11 @@ const TYPE_OPTIONS: { value: CategoryType; label: string }[] = [
 export function CategoryEditor({
   initial,
   parents,
+  relatedProducts,
 }: {
   initial?: AdminCategory;
   parents: CategoryOption[];
+  relatedProducts?: AssignedProduct[];
 }) {
   const router = useRouter();
   const [saving, startSave] = useTransition();
@@ -223,6 +227,17 @@ export function CategoryEditor({
     { key: 'media', label: 'Media', content: mediaTab },
     { key: 'seo', label: 'SEO', content: seoTab },
     { key: 'display', label: 'Display', content: displayTab },
+    // Read-only management view — the Product editor owns the relationship.
+    ...(isEdit
+      ? [
+          {
+            key: 'related',
+            label: 'Related Products',
+            content: <RelatedProductsPanel products={relatedProducts ?? []} />,
+            badge: relatedProducts?.length || undefined,
+          },
+        ]
+      : []),
   ];
 
   const header = (

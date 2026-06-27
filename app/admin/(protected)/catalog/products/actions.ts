@@ -6,6 +6,7 @@ import {
   deleteProduct,
   duplicateProduct,
   bulkSetProductStatus,
+  bulkSetProductFeatured,
   bulkDeleteProducts,
   type SaveProductInput,
   type ProductStatus,
@@ -109,6 +110,10 @@ export async function bulkProductsAction(action: string, ids: string[]): Promise
     let count: number;
     if (action === 'delete') {
       count = await bulkDeleteProducts(ids);
+    } else if (action === 'feature') {
+      count = await bulkSetProductFeatured(ids, true, guard.session.id);
+    } else if (action === 'unfeature') {
+      count = await bulkSetProductFeatured(ids, false, guard.session.id);
     } else if (action in statusByAction) {
       count = await bulkSetProductStatus(ids, statusByAction[action], guard.session.id);
     } else {

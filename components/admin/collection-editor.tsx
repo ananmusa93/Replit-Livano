@@ -11,11 +11,13 @@ import { Section } from './section';
 import { MediaField } from './media-field';
 import { TabbedEntityEditor, type EditorTab } from './tabbed-entity-editor';
 import { PublishControls } from './publish-controls';
+import { RelatedProductsPanel } from './related-products-panel';
 import {
   saveCollectionAction,
   deleteCollectionAction,
 } from '@/app/admin/(protected)/catalog/collections/actions';
 import type { AdminCollection, SaveCollectionInput } from '@/lib/server/admin/collections';
+import type { AssignedProduct } from '@/lib/server/admin/products';
 
 /**
  * Tabbed Collection editor on the shared kit. Leaner than Categories
@@ -48,7 +50,13 @@ function fmtUpdated(iso?: string): string | undefined {
   return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 }
 
-export function CollectionEditor({ initial }: { initial?: AdminCollection }) {
+export function CollectionEditor({
+  initial,
+  relatedProducts,
+}: {
+  initial?: AdminCollection;
+  relatedProducts?: AssignedProduct[];
+}) {
   const router = useRouter();
   const [saving, startSave] = useTransition();
   const [deleting, startDelete] = useTransition();
@@ -178,6 +186,17 @@ export function CollectionEditor({ initial }: { initial?: AdminCollection }) {
     { key: 'media', label: 'Media', content: mediaTab },
     { key: 'seo', label: 'SEO', content: seoTab },
     { key: 'display', label: 'Display', content: displayTab },
+    // Read-only management view — the Product editor owns the relationship.
+    ...(isEdit
+      ? [
+          {
+            key: 'related',
+            label: 'Related Products',
+            content: <RelatedProductsPanel products={relatedProducts ?? []} />,
+            badge: relatedProducts?.length || undefined,
+          },
+        ]
+      : []),
   ];
 
   const header = (

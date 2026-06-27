@@ -20,10 +20,12 @@ import { Section } from './section';
 import { MediaField, MediaGalleryField } from './media-field';
 import { TabbedEntityEditor, type EditorTab } from './tabbed-entity-editor';
 import { PublishControls } from './publish-controls';
+import { RelationMultiSelect } from './relation-multi-select';
 import { saveProductAction, deleteProductAction } from '@/app/admin/(protected)/catalog/products/actions';
 import type {
   ProductEditData,
   CategoryOption,
+  CollectionOption,
   SaveProductInput,
   ProductStatus,
 } from '@/lib/server/admin/products';
@@ -99,9 +101,11 @@ function fmtUpdated(iso?: string): string | undefined {
 export function ProductEditor({
   initial,
   categories,
+  collections,
 }: {
   initial?: ProductEditData;
   categories: CategoryOption[];
+  collections: CollectionOption[];
 }) {
   const router = useRouter();
   const [saving, startSave] = useTransition();
@@ -141,8 +145,9 @@ export function ProductEditor({
   const [imagePath, setImagePath] = useState(initial?.imagePath ?? '');
   const [gallery, setGallery] = useState<string[]>(initial?.gallery ?? []);
 
-  // Categories
+  // Organization (categories + collections — the Product owns these links)
   const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
+  const [collectionIds, setCollectionIds] = useState<string[]>(initial?.collectionIds ?? []);
 
   // SEO
   const [metaTitle, setMetaTitle] = useState<LocalizedText>(toLT(initial?.seo?.metaTitle));
@@ -156,9 +161,6 @@ export function ProductEditor({
     setName(v);
     if (!slugTouched) setSlug(slugify(v.en || v.he));
   };
-
-  const toggleCategory = (id: string) =>
-    setCategoryIds((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
 
   const addHighlight = () => setHighlights((h) => [...h, { ...blank }]);
   const setHighlight = (i: number, v: LocalizedText) =>
@@ -202,6 +204,7 @@ export function ProductEditor({
       imagePath,
       gallery,
       categoryIds,
+      collectionIds,
       seo,
       noindex,
     };
@@ -371,31 +374,27 @@ export function ProductEditor({
     </>
   );
 
-  const categoriesTab = (
-    <Section title="Categories" description="Link this product to one or more categories and collections.">
-      {categories.length === 0 ? (
-        <p className="text-sm text-ink-muted">No categories yet. Create them in the Categories module.</p>
-      ) : (
-        <div className="max-h-80 space-y-1.5 overflow-y-auto pe-1">
-          {categories.map((c) => (
-            <label
-              key={c.id}
-              className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink transition-colors hover:bg-sand-100"
-            >
-              <input
-                type="checkbox"
-                checked={categoryIds.includes(c.id)}
-                onChange={() => toggleCategory(c.id)}
-                className="h-4 w-4 rounded border-sand-300 text-clay focus:ring-clay"
-              />
-              <span className="flex-1">{c.name.en || c.name.he || '(untitled)'}</span>
-              <span className="rounded bg-sand-100 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink-muted">
-                {c.type}
-              </span>
-            </label>
-          ))}
-        </div>
-      )}
+  const organizationTab = (
+    <Section
+      title="Organization"
+      description="Assign this product to categories and collections. A product can belong to many of each — these links are owned here (the source of truth) and power the category & collection pages."
+    >
+      <RelationMultiSelect
+        label="Categories"
+        options={categories.map((c) => ({ id: c.id, name: c.name, meta: c.type }))}
+        selectedIds={categoryIds}
+        onChange={setCategoryIds}
+        searchPlaceholder="Search categories…"
+        emptyHint="No categories yet — create them in the Categories module."
+      />
+      <RelationMultiSelect
+        label="Collections"
+        options={collections.map((c) => ({ id: c.id, name: c.name }))}
+        selectedIds={collectionIds}
+        onChange={setCollectionIds}
+        searchPlaceholder="Search collections…"
+        emptyHint="No collections yet — create them in the Collections module."
+      />
     </Section>
   );
 
@@ -462,10 +461,10 @@ export function ProductEditor({
     { key: 'general', label: 'General', content: generalTab },
     { key: 'pricing', label: 'Pricing', content: pricingTab },
     {
-      key: 'categories',
-      label: 'Categories',
-      content: categoriesTab,
-      badge: categoryIds.length || undefined,
+      key: 'organization',
+      label: 'Organization',
+      content: organizationTab,
+      badge: (categoryIds.length + collectionIds.length) || undefined,
     },
     {
       key: 'images',
