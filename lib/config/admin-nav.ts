@@ -87,7 +87,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
         label: 'Pages',
         href: '/admin/website/pages',
         cap: 'pages.manage',
-        soon: true,
         description: 'About, FAQ, contact and policy pages.',
       },
       {

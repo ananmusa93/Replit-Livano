@@ -28,6 +28,9 @@ const ICONS: Record<string, LucideIcon> = {
   package: Package,
 };
 
+/** Supported feature-card icon keys — single source of truth for the admin select. */
+export const FEATURE_ICON_KEYS = Object.keys(ICONS);
+
 export function FeatureGrid({ cards, locale }: { cards: FeatureCard[]; locale: Locale }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

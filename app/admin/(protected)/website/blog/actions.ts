@@ -9,6 +9,7 @@ import {
   type SaveBlogPostInput,
   type BlogStatus,
 } from '@/lib/server/admin/blog';
+import { revalidatePath } from 'next/cache';
 import { runWrite, revalidateAdmin, type ActionResult } from '@/lib/server/admin/action-helpers';
 
 /**
@@ -19,6 +20,17 @@ import { runWrite, revalidateAdmin, type ActionResult } from '@/lib/server/admin
 
 const LIST = '/admin/website/blog';
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Bust the STATIC storefront blog surfaces (index, post detail, home preview).
+ * These live under the dynamic [locale] segment → must be revalidated by ROUTE
+ * PATTERN, not a literal path (a literal path no-ops against a [locale] route).
+ */
+function revalidateBlogStorefront(): void {
+  revalidatePath('/[locale]/blog', 'page');
+  revalidatePath('/[locale]/blog/[slug]', 'page');
+  revalidatePath('/[locale]', 'page');
+}
 
 export type BulkResult = { ok: true; count: number } | { ok: false; error: string };
 
@@ -33,6 +45,7 @@ export async function saveBlogPostAction(input: SaveBlogPostInput): Promise<Acti
     }
     const { id } = await saveBlogPost(input, session.id);
     revalidateAdmin(LIST, `${LIST}/${id}`);
+    revalidateBlogStorefront();
     return { id };
   });
 }
@@ -42,6 +55,7 @@ export async function deleteBlogPostAction(id: string): Promise<ActionResult> {
     if (!id) throw new Error('Missing post id.');
     await deleteBlogPost(id);
     revalidateAdmin(LIST);
+    revalidateBlogStorefront();
     return { id };
   });
 }
@@ -51,6 +65,7 @@ export async function duplicateBlogPostAction(id: string): Promise<ActionResult>
     if (!id) throw new Error('Missing post id.');
     const { id: newId } = await duplicateBlogPost(id, session.id);
     revalidateAdmin(LIST);
+    revalidateBlogStorefront();
     return { id: newId };
   });
 }
@@ -68,6 +83,7 @@ export async function bulkBlogAction(action: string, ids: string[]): Promise<Bul
     else if (action in statusByAction) count = await bulkSetBlogStatus(ids, statusByAction[action], session.id);
     else throw new Error('Unknown bulk action.');
     revalidateAdmin(LIST);
+    revalidateBlogStorefront();
     return { count };
   });
   return result.ok ? { ok: true, count: result.count } : { ok: false, error: result.error };

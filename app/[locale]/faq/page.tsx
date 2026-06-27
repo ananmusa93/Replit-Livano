@@ -26,7 +26,7 @@ export default async function FaqPage({ params }: Props) {
       <PageHero
         locale={locale}
         title={pick(data.hero.title, locale)}
-        intro={pick(data.hero.intro, locale)}
+        intro={data.hero.intro ? pick(data.hero.intro, locale) : undefined}
       />
 
       <section className="py-14 sm:py-20">

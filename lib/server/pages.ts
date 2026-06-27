@@ -14,11 +14,14 @@ import { getSupabaseServer } from '@/lib/supabase/server';
  * LOCALE-AWARE canonical (he → /slug, en → /en/slug), hreflang map and OG.
  * `slug` is the path without a leading slash, e.g. 'about' or `blog/${s}`.
  */
-export function pageMetadata(seo: PageSEO, locale: Locale, slug: string): Metadata {
+export async function pageMetadata(seo: PageSEO, locale: Locale, slug: string): Promise<Metadata> {
   const canonical = locale === 'he' ? `/${slug}` : `/en/${slug}`;
+  const noindex = await getPageNoindex(slug);
   return {
     title: pick(seo.title, locale),
     description: pick(seo.description, locale),
+    // Honor the admin "Hide from search engines" toggle on the live (published) row.
+    robots: noindex ? { index: false, follow: false } : undefined,
     alternates: { canonical, languages: { he: `/${slug}`, en: `/en/${slug}` } },
     openGraph: {
       title: pick(seo.title, locale),
@@ -127,7 +130,6 @@ export async function getContactPage(): Promise<pages.ContactData> {
     hero: pageHero(r),
     subjects: c.subjects ?? pages.contactData.subjects,
     hours: c.hours ?? pages.contactData.hours,
-    mapEmbedSrc: c.mapEmbedSrc ?? undefined,
   };
 }
 
@@ -150,6 +152,23 @@ export async function getLegalPage(slug: string): Promise<pages.LegalPageData | 
 
 export function legalSlugs(): string[] {
   return Object.keys(pages.legalPages);
+}
+
+/** Whether the live (published) `pages` row for this slug is flagged noindex. */
+export async function getPageNoindex(slug: string): Promise<boolean> {
+  const supabase = getSupabaseServer();
+  if (!supabase) return false;
+  try {
+    const { data } = await supabase
+      .from('pages')
+      .select('noindex')
+      .eq('slug', slug)
+      .eq('status', 'published')
+      .maybeSingle();
+    return !!data?.noindex;
+  } catch {
+    return false;
+  }
 }
 
 /**
