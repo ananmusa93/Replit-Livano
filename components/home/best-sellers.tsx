@@ -3,19 +3,20 @@ import { Container } from '@/components/ui/container';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { ProductCard } from '@/components/catalog/product-card';
 import { getBestSellers } from '@/lib/server/home';
+import { headingOverride, blockLimit } from '@/lib/blocks/settings';
 import type { Locale } from '@/lib/i18n/routing';
 
-export async function BestSellers() {
+export async function BestSellers({ settings }: { settings?: Record<string, unknown> }) {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations('home.bestSellers');
   const tp = await getTranslations('product');
-  const products = await getBestSellers();
+  const products = await getBestSellers(blockLimit(settings, 8));
 
   return (
     <section className="bg-sand-100 py-14 sm:py-20">
       <Container>
         <SectionHeading
-          title={t('title')}
+          title={headingOverride(settings, locale) ?? t('title')}
           action={{ label: t('viewAll'), href: '/shop' }}
           align="start"
         />

@@ -105,8 +105,8 @@ export async function getAnnouncements(): Promise<Announcement[]> {
   );
 }
 
-export async function getCategories(): Promise<Category[]> {
-  return fromSupabase(
+export async function getCategories(limit?: number): Promise<Category[]> {
+  const rows = await fromSupabase(
     'categories',
     (rows) =>
       rows.map((r) => ({
@@ -118,12 +118,16 @@ export async function getCategories(): Promise<Category[]> {
         position: r.position ?? 0,
       })),
     seed.categories,
-    (q) => q.eq('is_visible', true).order('position'),
+    (q) => {
+      const qq = q.eq('is_visible', true).order('position');
+      return limit ? qq.limit(limit) : qq;
+    },
   );
+  return limit ? rows.slice(0, limit) : rows;
 }
 
-export async function getBestSellers(): Promise<Product[]> {
-  return fromSupabase(
+export async function getBestSellers(limit = 8): Promise<Product[]> {
+  const rows = await fromSupabase(
     'products',
     (rows) =>
       rows.map((r) => ({
@@ -140,32 +144,41 @@ export async function getBestSellers(): Promise<Product[]> {
         isBestSeller: r.is_best_seller ?? false,
       })),
     seed.bestSellers,
-    (q) => q.eq('is_best_seller', true).eq('status', 'published').limit(8),
+    (q) => q.eq('is_best_seller', true).eq('status', 'published').limit(limit),
   );
+  return rows.slice(0, limit);
 }
 
-export async function getCollections(): Promise<Collection[]> {
-  return fromSupabase(
+export async function getCollections(limit?: number): Promise<Collection[]> {
+  const rows = await fromSupabase(
     'collections',
     (rows) =>
       rows.map((r) => ({ id: r.id, slug: r.slug, title: r.title, image: r.image_path })),
     seed.collections,
-    (q) => q.order('position'),
+    (q) => {
+      const qq = q.order('position');
+      return limit ? qq.limit(limit) : qq;
+    },
   );
+  return limit ? rows.slice(0, limit) : rows;
 }
 
-export async function getTestimonials(): Promise<Testimonial[]> {
-  return fromSupabase(
+export async function getTestimonials(limit?: number): Promise<Testimonial[]> {
+  const rows = await fromSupabase(
     'testimonials',
     (rows) =>
       rows.map((r) => ({ id: r.id, author: r.author, rating: r.rating, body: r.body })),
     seed.testimonials,
-    (q) => q.eq('is_visible', true).order('position'),
+    (q) => {
+      const qq = q.eq('is_visible', true).order('position');
+      return limit ? qq.limit(limit) : qq;
+    },
   );
+  return limit ? rows.slice(0, limit) : rows;
 }
 
-export async function getBlogPosts(): Promise<BlogPost[]> {
-  return fromSupabase(
+export async function getBlogPosts(limit = 6): Promise<BlogPost[]> {
+  const rows = await fromSupabase(
     'blog_posts',
     (rows) =>
       rows.map((r) => ({
@@ -177,17 +190,19 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
         date: r.published_at,
       })),
     seed.blogPosts,
-    (q) => q.eq('status', 'published').order('published_at', { ascending: false }).limit(6),
+    (q) => q.eq('status', 'published').order('published_at', { ascending: false }).limit(limit),
   );
+  return rows.slice(0, limit);
 }
 
-export async function getInstagramPosts(): Promise<InstagramPost[]> {
-  return fromSupabase(
+export async function getInstagramPosts(limit = 9): Promise<InstagramPost[]> {
+  const rows = await fromSupabase(
     'instagram_posts',
     (rows) => rows.map((r) => ({ id: r.id, image: r.image_path, href: r.href })),
     seed.instagramPosts,
-    (q) => q.order('position').limit(9),
+    (q) => q.order('position').limit(limit),
   );
+  return rows.slice(0, limit);
 }
 
 export async function getShopByLook(): Promise<ShopByLook[]> {
@@ -195,14 +210,15 @@ export async function getShopByLook(): Promise<ShopByLook[]> {
   return seed.shopByLook;
 }
 
-export async function getUgcPreviews(): Promise<UgcPreview[]> {
-  return fromSupabase(
+export async function getUgcPreviews(limit = 6): Promise<UgcPreview[]> {
+  const rows = await fromSupabase(
     'ugc_posts',
     (rows) =>
       rows.map((r) => ({ id: r.id, image: r.image_path, author: r.author, rating: r.rating })),
     seed.ugcPreviews,
-    (q) => q.eq('is_visible', true).order('position').limit(6),
+    (q) => q.eq('is_visible', true).order('position').limit(limit),
   );
+  return rows.slice(0, limit);
 }
 
 /** Lookup products by id (used by Shop-by-Look hotspots). */

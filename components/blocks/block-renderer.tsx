@@ -42,30 +42,30 @@ async function BlockView({ block, locale }: { block: Block; locale: Locale }) {
           ? { label: pick(s.ctaSecondary.label, locale), href: s.ctaSecondary.href }
           : undefined,
       }));
-      return <Hero slides={view} />;
+      return <Hero slides={view} settings={block.settings as { height?: string; overlay?: string }} />;
     }
     case 'announcement-bar': {
       const announcements = await getAnnouncements();
       return <AnnouncementMarquee items={announcements.map((a) => pick(a.text, locale))} speedSeconds={30} />;
     }
     case 'community-ugc':
-      return <CommunityUgc />;
+      return <CommunityUgc settings={block.settings} />;
     case 'instagram-feed':
-      return <InstagramFeed />;
+      return <InstagramFeed settings={block.settings} />;
     case 'category-grid':
-      return <CategoryGrid />;
+      return <CategoryGrid settings={block.settings} />;
     case 'best-sellers':
-      return <BestSellers />;
+      return <BestSellers settings={block.settings} />;
     case 'shop-by-look':
       return <ShopByLook />;
     case 'collection-showcase':
-      return <CollectionShowcase />;
+      return <CollectionShowcase settings={block.settings} />;
     case 'brand-story':
       return <BrandStory />;
     case 'testimonials':
-      return <Testimonials />;
+      return <Testimonials settings={block.settings} />;
     case 'blog-preview':
-      return <BlogPreview />;
+      return <BlogPreview settings={block.settings} />;
     default:
       return null;
   }

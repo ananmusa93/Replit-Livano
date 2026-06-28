@@ -17,13 +17,13 @@ function refValidate(s: Record<string, unknown>): string[] {
 }
 
 const HERO_PRESETS = [
-  { key: 'standard', label: 'Standard', settings: { height: 'standard', overlay: 'light', animation: 'fade' } },
+  { key: 'standard', label: 'Standard', settings: { height: 'standard', overlay: 'medium', animation: 'fade' } },
   { key: 'minimal', label: 'Minimal', settings: { height: 'standard', overlay: 'none', animation: 'none' } },
   { key: 'bold', label: 'Bold', settings: { height: 'full', overlay: 'strong', animation: 'fade' } },
 ];
 
 export const BLOCK_DEFS: BlockDef[] = [
-  { type: 'hero', label: 'Hero Banner', family: 'content', singleton: true, editor: 'page', description: 'Full-width hero carousel.', presets: HERO_PRESETS, defaultSettings: { height: 'standard', overlay: 'light', animation: 'fade', deviceVisibility: 'all' } },
+  { type: 'hero', label: 'Hero Banner', family: 'content', singleton: true, editor: 'page', description: 'Full-width hero carousel.', presets: HERO_PRESETS, defaultSettings: { height: 'standard', overlay: 'medium', animation: 'fade', deviceVisibility: 'all' } },
   { type: 'announcement-bar', label: 'Announcement Bar', family: 'content', singleton: true, editor: 'drawer', description: 'Scrolling announcement marquee.', defaultSettings: { deviceVisibility: 'all' } },
   { type: 'community-ugc', label: 'Community Gallery', family: 'reference', editor: 'drawer', description: 'Customer photos (UGC).', defaultSettings: { source: 'auto', limit: 6, layout: 'grid', deviceVisibility: 'all' }, validate: refValidate },
   { type: 'instagram-feed', label: 'Instagram Gallery', family: 'reference', editor: 'drawer', description: 'Instagram post grid.', defaultSettings: { source: 'auto', limit: 9, layout: 'grid', deviceVisibility: 'all' }, validate: refValidate },

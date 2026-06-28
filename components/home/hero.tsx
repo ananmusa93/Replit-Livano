@@ -16,9 +16,31 @@ export type HeroSlideView = {
   secondary?: { label: string; href: string };
 };
 
-export function Hero({ slides }: { slides: HeroSlideView[] }) {
+const HEIGHTS: Record<string, string> = {
+  compact: 'h-[50vh] min-h-[360px]',
+  standard: 'h-[70vh] min-h-[460px]',
+  full: 'h-[100svh] min-h-[560px]',
+};
+const OVERLAYS: Record<string, string> = {
+  none: '',
+  light: 'bg-gradient-to-t from-ink/50 to-transparent',
+  medium: 'bg-gradient-to-t from-ink/70 via-ink/30 to-transparent',
+  strong: 'bg-gradient-to-t from-ink/85 via-ink/50 to-transparent',
+};
+
+export function Hero({
+  slides,
+  settings,
+}: {
+  slides: HeroSlideView[];
+  settings?: { height?: string; overlay?: string };
+}) {
   const [index, setIndex] = useState(0);
   const count = slides.length;
+  // Defaults reproduce the original hero (standard height + medium overlay) → no change
+  // for the default home; the builder's Settings tab adjusts them.
+  const heightCls = HEIGHTS[settings?.height ?? 'standard'] ?? HEIGHTS.standard;
+  const overlayCls = OVERLAYS[settings?.overlay ?? 'medium'] ?? OVERLAYS.medium;
 
   useEffect(() => {
     if (count <= 1) return;
@@ -29,7 +51,7 @@ export function Hero({ slides }: { slides: HeroSlideView[] }) {
   if (!count) return null;
 
   return (
-    <section className="relative h-[70vh] min-h-[460px] w-full overflow-hidden bg-ink">
+    <section className={cn('relative w-full overflow-hidden bg-ink', heightCls)}>
       {slides.map((slide, i) => (
         <div
           key={slide.id}
@@ -47,7 +69,7 @@ export function Hero({ slides }: { slides: HeroSlideView[] }) {
             sizes="100vw"
             className="object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink/70 via-ink/30 to-transparent" />
+          {overlayCls && <div className={cn('absolute inset-0', overlayCls)} />}
         </div>
       ))}
 

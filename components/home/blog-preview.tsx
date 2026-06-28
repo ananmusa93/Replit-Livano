@@ -4,13 +4,15 @@ import { Container } from '@/components/ui/container';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { StoreImage } from '@/components/ui/store-image';
 import { getBlogPosts } from '@/lib/server/home';
+import { headingOverride, blockLimit } from '@/lib/blocks/settings';
 import { pick, type LocalizedText } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 
-export async function BlogPreview() {
+export async function BlogPreview({ settings }: { settings?: Record<string, unknown> }) {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations('home.blog');
-  const posts = await getBlogPosts();
+  const limit = blockLimit(settings, 3) ?? 3;
+  const posts = await getBlogPosts(limit);
 
   const fmtDate = (iso: string) =>
     new Intl.DateTimeFormat(locale === 'he' ? 'he-IL' : 'en-GB', {
@@ -22,9 +24,9 @@ export async function BlogPreview() {
   return (
     <section className="bg-sand-100 py-14 sm:py-20">
       <Container>
-        <SectionHeading title={t('title')} subtitle={t('subtitle')} />
+        <SectionHeading title={headingOverride(settings, locale) ?? t('title')} subtitle={t('subtitle')} />
         <div className="grid gap-6 md:grid-cols-3">
-          {posts.slice(0, 3).map((post) => (
+          {posts.slice(0, limit).map((post) => (
             <Link
               key={post.id}
               href={`/blog/${post.slug}`}

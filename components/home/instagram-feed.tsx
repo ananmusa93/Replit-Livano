@@ -1,19 +1,22 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Instagram } from 'lucide-react';
 import { Container } from '@/components/ui/container';
 import { StoreImage } from '@/components/ui/store-image';
 import { getInstagramPosts } from '@/lib/server/home';
 import { siteConfig } from '@/lib/config/site';
+import { headingOverride, blockLimit } from '@/lib/blocks/settings';
+import type { Locale } from '@/lib/i18n/routing';
 
-export async function InstagramFeed() {
+export async function InstagramFeed({ settings }: { settings?: Record<string, unknown> }) {
+  const locale = (await getLocale()) as Locale;
   const t = await getTranslations('home.instagram');
-  const posts = await getInstagramPosts();
+  const posts = await getInstagramPosts(blockLimit(settings, 9) ?? 9);
 
   return (
     <section className="py-14 sm:py-20">
       <Container>
         <div className="mb-8 flex flex-col items-center gap-2 text-center">
-          <h2 className="font-serif text-2xl text-ink sm:text-3xl">{t('title')}</h2>
+          <h2 className="font-serif text-2xl text-ink sm:text-3xl">{headingOverride(settings, locale) ?? t('title')}</h2>
           <a
             href={siteConfig.social.instagram}
             target="_blank"

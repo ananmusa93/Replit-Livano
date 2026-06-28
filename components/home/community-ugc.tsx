@@ -1,20 +1,23 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Star } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { Container } from '@/components/ui/container';
 import { buttonClasses } from '@/components/ui/button';
 import { StoreImage } from '@/components/ui/store-image';
 import { getUgcPreviews } from '@/lib/server/home';
+import { headingOverride, blockLimit } from '@/lib/blocks/settings';
+import type { Locale } from '@/lib/i18n/routing';
 
-export async function CommunityUgc() {
+export async function CommunityUgc({ settings }: { settings?: Record<string, unknown> }) {
+  const locale = (await getLocale()) as Locale;
   const t = await getTranslations('home.community');
-  const items = await getUgcPreviews();
+  const items = await getUgcPreviews(blockLimit(settings, 6) ?? 6);
 
   return (
     <section className="py-14 sm:py-20">
       <Container>
         <div className="mb-8 flex flex-col items-center gap-2 text-center">
-          <h2 className="font-serif text-2xl text-ink sm:text-3xl md:text-4xl">{t('title')}</h2>
+          <h2 className="font-serif text-2xl text-ink sm:text-3xl md:text-4xl">{headingOverride(settings, locale) ?? t('title')}</h2>
           <p className="text-sm text-ink-muted">{t('subtitle')}</p>
         </div>
         <div className="flex snap-x gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

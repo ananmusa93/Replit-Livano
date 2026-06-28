@@ -4,18 +4,19 @@ import { Container } from '@/components/ui/container';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { StoreImage } from '@/components/ui/store-image';
 import { getCollections } from '@/lib/server/home';
+import { headingOverride, blockLimit } from '@/lib/blocks/settings';
 import { pick, type LocalizedText } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 
-export async function CollectionShowcase() {
+export async function CollectionShowcase({ settings }: { settings?: Record<string, unknown> }) {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations('home.collections');
-  const collections = await getCollections();
+  const collections = await getCollections(blockLimit(settings));
 
   return (
     <section className="py-14 sm:py-20">
       <Container>
-        <SectionHeading title={t('title')} />
+        <SectionHeading title={headingOverride(settings, locale) ?? t('title')} />
         <div className="grid gap-6 md:grid-cols-3">
           {collections.map((collection) => (
             <Link
