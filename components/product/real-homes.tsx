@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Locale } from '@/lib/i18n/routing';
 import { imageUrl } from '@/lib/storage';
-import { siteConfig } from '@/lib/config/site';
+import { useSiteSettings } from '@/components/providers/settings-provider';
 
 const PER_PAGE = 3;
 
 export function RealHomes({ images, locale }: { images: string[]; locale: Locale }) {
+  const settings = useSiteSettings();
   const [page, setPage] = useState(0);
   if (!images.length) return null;
 
@@ -23,15 +24,17 @@ export function RealHomes({ images, locale }: { images: string[]; locale: Locale
         <h3 className="font-semibold text-ink">
           {locale === 'he' ? 'לקוחות אמיתיים, בתים אמיתיים' : 'Real Customers, Real Homes'}
         </h3>
-        <a
-          href={siteConfig.social.instagram}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group/va flex items-center gap-1 rounded text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
-        >
-          {locale === 'he' ? 'הצג הכל' : 'View all'}{' '}
-          <ViewAllIcon className="h-4 w-4 transition-transform duration-200 group-hover/va:translate-x-0.5 rtl:group-hover/va:-translate-x-0.5" />
-        </a>
+        {settings.social.instagram && (
+          <a
+            href={settings.social.instagram}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group/va flex items-center gap-1 rounded text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
+          >
+            {locale === 'he' ? 'הצג הכל' : 'View all'}{' '}
+            <ViewAllIcon className="h-4 w-4 transition-transform duration-200 group-hover/va:translate-x-0.5 rtl:group-hover/va:-translate-x-0.5" />
+          </a>
+        )}
       </div>
 
       <div className="grid grid-cols-3 gap-3">

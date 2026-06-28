@@ -200,8 +200,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     label: 'Settings',
     href: '/admin/settings',
     cap: 'settings.manage',
-    soon: true,
-    description: 'Store settings and configuration.',
+    description: 'Store brand, contact, social and shipping settings.',
   },
   {
     key: 'system',

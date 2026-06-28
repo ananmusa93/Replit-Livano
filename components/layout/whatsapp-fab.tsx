@@ -1,11 +1,12 @@
 import { MessageCircle } from 'lucide-react';
-import { siteConfig } from '@/lib/config/site';
+import { getSiteSettings } from '@/lib/server/settings';
 
 /** Floating WhatsApp contact button (fixed). */
-export function WhatsAppFab() {
+export async function WhatsAppFab() {
+  const settings = await getSiteSettings();
   return (
     <a
-      href={`https://wa.me/${siteConfig.whatsapp}`}
+      href={`https://wa.me/${settings.whatsapp}`}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="WhatsApp"

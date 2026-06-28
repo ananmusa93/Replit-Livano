@@ -15,7 +15,7 @@ import type {
 import type { Locale } from '@/lib/i18n/routing';
 import { computeConfig, initSelections, fabricLabel, sizeLabel } from '@/lib/configurator/engine';
 import { pick, formatPrice, resolveDiscount, type LocalizedText } from '@/lib/utils';
-import { siteConfig } from '@/lib/config/site';
+import { useSiteSettings } from '@/components/providers/settings-provider';
 import { useCart } from '@/lib/cart/context';
 import { useWishlist } from '@/lib/wishlist/context';
 
@@ -33,6 +33,7 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
   const [quantity, setQuantity] = useState(1);
   const topRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const settings = useSiteSettings();
   const cart = useCart();
   const wishlist = useWishlist();
   const inWishlist = wishlist.isInWishlist(product.id);
@@ -231,7 +232,7 @@ export function ProductConfigurator({ product, locale }: { product: ProductDetai
         : formatPrice(config.total, locale)
     }\n\n` +
     (locale === 'he' ? 'אשמח לאישור זמינות והשלבים הבאים. תודה!' : 'Please confirm availability and next steps. Thanks!');
-  const waLink = `https://wa.me/${siteConfig.whatsapp}?text=${encodeURIComponent(waText)}`;
+  const waLink = `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(waText)}`;
 
   // ── Render numbered configurator cards ──
   let step = 0;

@@ -5,7 +5,8 @@ import { Logo } from '@/components/ui/logo';
 import { LanguageSwitcher } from './language-switcher';
 import { MobileMenu } from './mobile-menu';
 import { Container } from '@/components/ui/container';
-import { mainNav, siteConfig } from '@/lib/config/site';
+import { mainNav } from '@/lib/config/site';
+import { getSiteSettings } from '@/lib/server/settings';
 import { pick } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 import { CartCountBadge } from '@/components/shopping/cart-count-badge';
@@ -13,6 +14,7 @@ import { CartCountBadge } from '@/components/shopping/cart-count-badge';
 export async function Header() {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations('header');
+  const settings = await getSiteSettings();
 
   const navItems = mainNav.map((n) => ({ label: pick(n.label, locale), href: n.href }));
 
@@ -21,8 +23,8 @@ export async function Header() {
       {/* Utility bar */}
       <div className="hidden bg-sand-200/80 text-xs text-ink-muted sm:block">
         <Container className="flex h-9 items-center justify-between">
-          <a href={`tel:${siteConfig.phone}`} className="flex items-center gap-1.5 rounded hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
-            <Phone size={13} /> {siteConfig.phone}
+          <a href={`tel:${settings.phone}`} className="flex items-center gap-1.5 rounded hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
+            <Phone size={13} /> {settings.phone}
           </a>
           <div className="flex items-center gap-4">
             <Link href="/account" className="rounded hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
@@ -36,7 +38,7 @@ export async function Header() {
       {/* Main bar */}
       <div className="border-b border-sand-300 bg-sand-50/95 backdrop-blur">
         <Container className="flex items-center justify-between gap-4 py-3">
-          <Link href="/" aria-label={siteConfig.name} className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2">
+          <Link href="/" aria-label={settings.name} className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2">
             <Logo />
           </Link>
 
@@ -76,7 +78,7 @@ export async function Header() {
               <CartCountBadge />
             </Link>
             <a
-              href={`https://wa.me/${siteConfig.whatsapp}`}
+              href={`https://wa.me/${settings.whatsapp}`}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="WhatsApp"

@@ -7,7 +7,7 @@ import { Link } from '@/lib/i18n/navigation';
 import { pick, formatPrice } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
 import { useCart } from '@/lib/cart/context';
-import { siteConfig } from '@/lib/config/site';
+import { useSiteSettings } from '@/components/providers/settings-provider';
 import type { PlacedOrder } from '@/lib/cart/types';
 import type { Locale } from '@/lib/i18n/routing';
 
@@ -15,6 +15,7 @@ export default function OrderConfirmationPage() {
   const locale = useLocale() as Locale;
   const isRtl = locale === 'he';
   const { clearCart } = useCart();
+  const settings = useSiteSettings();
   const [order, setOrder] = useState<PlacedOrder | null>(null);
   const [mounted, setMounted] = useState(false);
 
@@ -53,7 +54,7 @@ export default function OrderConfirmationPage() {
         ? `שלום! אני רוצה לברר את סטטוס הזמנה מספר ${order.orderNumber}. תודה!`
         : `Hi! I'd like to check the status of order #${order.orderNumber}. Thank you!`)
     : '';
-  const waTrackLink = `https://wa.me/${siteConfig.whatsapp}?text=${encodeURIComponent(waTrackText)}`;
+  const waTrackLink = `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(waTrackText)}`;
 
   const handlePrint = () => window.print();
 
@@ -89,7 +90,7 @@ export default function OrderConfirmationPage() {
                 {isRtl ? 'חזרה לחנות' : 'Back to Shop'}
               </Link>
               <a
-                href={`https://wa.me/${siteConfig.whatsapp}`}
+                href={`https://wa.me/${settings.whatsapp}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 rounded-full border border-sand-300 px-7 py-3 font-medium text-ink transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
@@ -281,7 +282,7 @@ export default function OrderConfirmationPage() {
               </a>
 
               <a
-                href={`mailto:${siteConfig.email}`}
+                href={`mailto:${settings.email}`}
                 className="flex items-center justify-center gap-2 rounded-full border border-sand-300 py-3 font-medium text-ink transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
               >
                 <Phone size={18} />

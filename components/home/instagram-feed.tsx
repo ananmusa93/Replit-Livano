@@ -3,13 +3,14 @@ import { Instagram } from 'lucide-react';
 import { Container } from '@/components/ui/container';
 import { StoreImage } from '@/components/ui/store-image';
 import { getInstagramPosts } from '@/lib/server/home';
-import { siteConfig } from '@/lib/config/site';
+import { getSiteSettings } from '@/lib/server/settings';
 import { headingOverride, blockLimit } from '@/lib/blocks/settings';
 import type { Locale } from '@/lib/i18n/routing';
 
 export async function InstagramFeed({ settings }: { settings?: Record<string, unknown> }) {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations('home.instagram');
+  const site = await getSiteSettings();
   const posts = await getInstagramPosts(blockLimit(settings, 9) ?? 9);
 
   return (
@@ -17,14 +18,16 @@ export async function InstagramFeed({ settings }: { settings?: Record<string, un
       <Container>
         <div className="mb-8 flex flex-col items-center gap-2 text-center">
           <h2 className="font-serif text-2xl text-ink sm:text-3xl">{headingOverride(settings, locale) ?? t('title')}</h2>
-          <a
-            href={siteConfig.social.instagram}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 text-sm font-medium text-clay hover:underline"
-          >
-            <Instagram size={16} /> {t('cta')}
-          </a>
+          {site.social.instagram && (
+            <a
+              href={site.social.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 text-sm font-medium text-clay hover:underline"
+            >
+              <Instagram size={16} /> {t('cta')}
+            </a>
+          )}
         </div>
         <div className="flex snap-x gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {posts.map((post) => (

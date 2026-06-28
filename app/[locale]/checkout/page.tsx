@@ -9,16 +9,17 @@ import { useCart } from '@/lib/cart/context';
 import { CheckoutForm } from '@/components/shopping/checkout-form';
 import { TrustStrip } from '@/components/shopping/trust-strip';
 import { formatPrice } from '@/lib/utils';
-import { siteConfig } from '@/lib/config/site';
+import { useSiteSettings } from '@/components/providers/settings-provider';
 import type { Locale } from '@/lib/i18n/routing';
 
 export default function CheckoutPage() {
   const locale = useLocale() as Locale;
   const { items, subtotal, isHydrated } = useCart();
+  const settings = useSiteSettings();
   const router = useRouter();
   const isRtl = locale === 'he';
-  const freeShipping = subtotal >= siteConfig.freeShippingThreshold;
-  const shippingCost = freeShipping ? 0 : siteConfig.shippingFee;
+  const freeShipping = subtotal >= settings.freeShippingThreshold;
+  const shippingCost = freeShipping ? 0 : settings.shippingFee;
   const total = subtotal + shippingCost;
 
   const [mounted, setMounted] = useState(false);

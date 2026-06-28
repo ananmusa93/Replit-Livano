@@ -10,7 +10,7 @@ import { pick, formatPrice } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
 import type { CheckoutFormData, PaymentMethod, PlacedOrder } from '@/lib/cart/types';
 import type { Locale } from '@/lib/i18n/routing';
-import { siteConfig } from '@/lib/config/site';
+import { useSiteSettings } from '@/components/providers/settings-provider';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -42,10 +42,11 @@ function generateOrderNumber() {
 
 export function CheckoutForm({ locale }: Props) {
   const { items, subtotal } = useCart();
+  const settings = useSiteSettings();
   const router = useRouter();
   const isRtl = locale === 'he';
-  const freeShipping = subtotal >= siteConfig.freeShippingThreshold;
-  const shippingCost = freeShipping ? 0 : siteConfig.shippingFee;
+  const freeShipping = subtotal >= settings.freeShippingThreshold;
+  const shippingCost = freeShipping ? 0 : settings.shippingFee;
   const total = subtotal + shippingCost;
   const hasQuoteItem = items.some((i) => i.priceOnRequest);
 
@@ -107,7 +108,7 @@ export function CheckoutForm({ locale }: Props) {
         ? `🛍️ הזמנה חדשה מהאתר!\n\nמספר הזמנה: ${orderNumber}\n\n📦 פרטי הלקוח:\nשם: ${form.fullName}\nאימייל: ${form.email}\nטלפון: ${phoneCode}${form.phone}\nעיר: ${form.city}\nכתובת: ${form.address}\n\n🛒 מוצרים:\n${itemLines.join('\n')}\n\n💳 אמצעי תשלום: ${paymentLabel?.he}\n\n📊 סיכום:\nסכום ביניים: ${formatPrice(subtotal, locale)}\nמשלוח: ${freeShipping ? 'חינם' : formatPrice(shippingCost, locale)}\nסה״כ: ${formatPrice(total, locale)}${quoteNote}\n\nתאריך הזמנה: ${new Date().toLocaleDateString('he-IL')}`
         : `🛍️ New order from the website!\n\nOrder #: ${orderNumber}\n\n📦 Customer Details:\nName: ${form.fullName}\nEmail: ${form.email}\nPhone: ${phoneCode}${form.phone}\nCity: ${form.city}\nAddress: ${form.address}\n\n🛒 Items:\n${itemLines.join('\n')}\n\n💳 Payment: ${paymentLabel?.en}\n\n📊 Summary:\nSubtotal: ${formatPrice(subtotal, locale)}\nShipping: ${freeShipping ? 'Free' : formatPrice(shippingCost, locale)}\nTotal: ${formatPrice(total, locale)}${quoteNote}\n\nOrder date: ${new Date().toLocaleDateString('en-IL')}`;
 
-      const waLink = `https://wa.me/${siteConfig.whatsapp}?text=${encodeURIComponent(waText)}`;
+      const waLink = `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(waText)}`;
 
       const order: PlacedOrder = {
         orderNumber,

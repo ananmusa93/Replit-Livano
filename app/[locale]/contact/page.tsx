@@ -3,11 +3,11 @@ import { setRequestLocale } from 'next-intl/server';
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import type { Locale } from '@/lib/i18n/routing';
 import { getContactPage, pageMetadata } from '@/lib/server/pages';
+import { getSiteSettings } from '@/lib/server/settings';
 import { pick } from '@/lib/utils';
 import { Container } from '@/components/ui/container';
 import { PageHero } from '@/components/pages/page-hero';
 import { ContactForm } from '@/components/pages/contact-form';
-import { siteConfig } from '@/lib/config/site';
 
 // Reads draftMode() (admin Preview) → must render dynamically.
 export const dynamic = 'force-dynamic';
@@ -25,6 +25,7 @@ export default async function ContactPage({ params }: Props) {
   setRequestLocale(params.locale);
   const locale = params.locale;
   const data = await getContactPage();
+  const settings = await getSiteSettings();
 
   return (
     <>
@@ -43,7 +44,7 @@ export default async function ContactPage({ params }: Props) {
                 {locale === 'he' ? 'שלחו לנו הודעה' : 'Send us a message'}
               </h2>
               <div className="mt-6">
-                <ContactForm subjects={data.subjects} email={siteConfig.email} locale={locale} />
+                <ContactForm subjects={data.subjects} email={settings.email} locale={locale} />
               </div>
             </div>
 
@@ -56,26 +57,26 @@ export default async function ContactPage({ params }: Props) {
                 </h3>
                 <div className="mt-5 space-y-4">
                   <a
-                    href={`tel:${siteConfig.phone}`}
+                    href={`tel:${settings.phone}`}
                     dir="ltr"
                     className="group flex items-center gap-3 text-sm text-ink transition-colors duration-200 hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-clay/10 text-clay">
                       <Phone className="h-5 w-5" />
                     </span>
-                    <span>{siteConfig.phone}</span>
+                    <span>{settings.phone}</span>
                   </a>
                   <a
-                    href={`mailto:${siteConfig.email}`}
+                    href={`mailto:${settings.email}`}
                     className="group flex items-center gap-3 text-sm text-ink transition-colors duration-200 hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-clay/10 text-clay">
                       <Mail className="h-5 w-5" />
                     </span>
-                    <span>{siteConfig.email}</span>
+                    <span>{settings.email}</span>
                   </a>
                   <a
-                    href={`https://wa.me/${siteConfig.whatsapp}`}
+                    href={`https://wa.me/${settings.whatsapp}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group flex items-center gap-3 text-sm text-ink transition-colors duration-200 hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
@@ -112,7 +113,7 @@ export default async function ContactPage({ params }: Props) {
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-clay/10 text-clay">
                     <MapPin className="h-5 w-5" />
                   </span>
-                  <span className="text-sm text-ink">{pick(siteConfig.location, locale)}</span>
+                  <span className="text-sm text-ink">{pick(settings.location, locale)}</span>
                 </div>
                 <p className="mt-3 text-xs text-ink-muted">
                   {locale === 'he' ? 'מבוסס בישראל' : 'Based in Israel'}
@@ -121,7 +122,7 @@ export default async function ContactPage({ params }: Props) {
 
               {/* (d) WhatsApp CTA */}
               <a
-                href={`https://wa.me/${siteConfig.whatsapp}`}
+                href={`https://wa.me/${settings.whatsapp}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-medium text-white transition-all duration-200 hover:brightness-95 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"

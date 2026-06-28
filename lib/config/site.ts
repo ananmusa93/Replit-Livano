@@ -1,24 +1,50 @@
 import type { LocalizedText } from '@/lib/utils';
 
 /**
- * Site-wide configuration (config-driven, no hardcoding in components).
- * Editable here now; admin-managed later.
+ * Site-wide settings (brand, contact, social, commerce). Now ADMIN-MANAGED:
+ * the values below are the DEFAULTS; the Settings module (migration 0015 +
+ * lib/server/settings.ts) stores overrides and merges them over these.
+ *
+ * Read the EFFECTIVE settings via:
+ *   • server components → `getSiteSettings()` (lib/server/settings.ts)
+ *   • client components → `useSiteSettings()` (components/providers/settings-provider)
+ *
+ * `mainNav` / `footerNav` below are navigation STRUCTURE, not settings — they stay
+ * config-driven here for now.
  */
-export const siteConfig = {
+export interface SiteSettings {
+  name: string;
+  email: string;
+  phone: string;
+  whatsapp: string; // digits only, for wa.me links
+  location: LocalizedText;
+  social: { instagram: string; facebook: string; tiktok: string };
+  freeShippingThreshold: number; // ₪ — order subtotal for free shipping
+  shippingFee: number; // ₪ — flat delivery fee below the threshold
+}
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   name: 'LIVANO HOME',
   // Israeli contact details (from the current site footer).
   email: 'support@livanohome.co.il',
   phone: '+972524463421',
-  whatsapp: '972524463421', // digits only, for wa.me links
-  location: { he: 'מבוסס בישראל', en: 'Based in Israel' } as LocalizedText,
+  whatsapp: '972524463421',
+  location: { he: 'מבוסס בישראל', en: 'Based in Israel' },
   social: {
     instagram: 'https://instagram.com/livanohome.il',
     facebook: 'https://facebook.com/livanohome',
     tiktok: 'https://tiktok.com/@livanohome',
   },
-  freeShippingThreshold: 506, // ₪ — moved out of code into config (was hardcoded on the old site)
-  shippingFee: 49, // ₪ — flat delivery fee below the free-shipping threshold
+  freeShippingThreshold: 506,
+  shippingFee: 49,
 };
+
+/**
+ * @deprecated Static defaults only — does NOT reflect admin-saved settings. Use
+ * `getSiteSettings()` (server) or `useSiteSettings()` (client). Kept as an alias so
+ * any not-yet-migrated import still resolves to the defaults instead of breaking.
+ */
+export const siteConfig = DEFAULT_SITE_SETTINGS;
 
 /** Primary navigation (bilingual). hrefs are locale-relative (next-intl Link). */
 export const mainNav: { label: LocalizedText; href: string }[] = [

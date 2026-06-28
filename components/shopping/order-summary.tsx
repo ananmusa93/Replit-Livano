@@ -3,7 +3,7 @@
 import { Truck } from 'lucide-react';
 import { useCart } from '@/lib/cart/context';
 import { formatPrice } from '@/lib/utils';
-import { siteConfig } from '@/lib/config/site';
+import { useSiteSettings } from '@/components/providers/settings-provider';
 import type { Locale } from '@/lib/i18n/routing';
 
 interface Props {
@@ -16,8 +16,6 @@ interface Props {
   proceedDisabled?: boolean;
 }
 
-const FREE_SHIPPING_THRESHOLD = siteConfig.freeShippingThreshold;
-
 export function OrderSummary({
   locale,
   shipping,
@@ -25,12 +23,14 @@ export function OrderSummary({
   proceedLabel,
   proceedDisabled = false,
 }: Props) {
+  const settings = useSiteSettings();
+  const FREE_SHIPPING_THRESHOLD = settings.freeShippingThreshold;
   const { subtotal, items } = useCart();
   const isRtl = locale === 'he';
 
   const hasQuoteItem = items.some((i) => i.priceOnRequest);
   const freeShipping = subtotal >= FREE_SHIPPING_THRESHOLD;
-  const shippingCost = shipping !== undefined ? shipping : freeShipping ? 0 : siteConfig.shippingFee;
+  const shippingCost = shipping !== undefined ? shipping : freeShipping ? 0 : settings.shippingFee;
   const total = subtotal + shippingCost;
   const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
 

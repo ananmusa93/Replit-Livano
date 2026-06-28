@@ -10,6 +10,8 @@ import { Footer } from '@/components/layout/footer';
 import { DraftBanner } from '@/components/pages/draft-banner';
 import { WhatsAppFab } from '@/components/layout/whatsapp-fab';
 import { ShoppingProvider } from '@/components/shopping/shopping-provider';
+import { SettingsProvider } from '@/components/providers/settings-provider';
+import { getSiteSettings } from '@/lib/server/settings';
 import './globals.css';
 
 const heebo = Heebo({
@@ -62,11 +64,13 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
   const messages = await getMessages();
   const dir = localeDir[locale as Locale];
+  const settings = await getSiteSettings();
 
   return (
     <html lang={locale} dir={dir} className={`${heebo.variable} ${frank.variable}`}>
       <body className="min-h-screen bg-sand font-sans text-ink antialiased">
         <NextIntlClientProvider messages={messages}>
+          <SettingsProvider value={settings}>
           <ShoppingProvider>
             <DraftBanner />
             <Header />
@@ -75,6 +79,7 @@ export default async function LocaleLayout({
             <WhatsAppFab />
             <Toaster position="top-center" richColors dir={dir} toastOptions={{ style: { fontFamily: 'var(--font-heebo)' } }} />
           </ShoppingProvider>
+          </SettingsProvider>
         </NextIntlClientProvider>
       </body>
     </html>
