@@ -105,6 +105,17 @@ export async function loadConfiguratorGroups(supabase: Supabase, product: Row): 
         changeLabel: r.change_label ?? undefined,
       }));
 
+    // Integrity guard: a section the author ENABLED that references libraries which
+    // ALL failed to resolve (deleted/deactivated/renamed) is a broken/stale config —
+    // NOT an intentional "empty" section. Falling through would silently DROP that
+    // section (e.g. a required Fabric & Color section vanishing). Instead, fall back
+    // to the seed template so a referenced section never disappears without a trace.
+    // (Disabled sections, and partial resolution where SOME options survive, are fine.)
+    const sizeBroken = !!(config.size?.enabled && engineId && !sizeEngine);
+    const fabricBroken = !!(config.fabric?.enabled && catalogIds.length > 0 && fabricCatalogs.length === 0);
+    const addonsBroken = !!(config.addons?.enabled && addonIds.length > 0 && addons.length === 0);
+    if (sizeBroken || fabricBroken || addonsBroken) return null;
+
     const libraries: ConfiguratorLibraries = { sizeEngine, fabricCatalogs, addons };
     return buildGroupsFromConfig({ config, libraries });
   } catch {

@@ -356,16 +356,20 @@ export function getEngine(kind: string): EngineDef | undefined {
 
 /**
  * Build the full configurator group list for a product from its config + the
- * resolved libraries — the DB read path. Returns null when nothing resolves
- * (the caller then falls back to the seed template).
+ * resolved libraries — the DB read path. Returns the resolved groups, which MAY
+ * be empty: an explicitly-authored product that disables every section renders no
+ * configurator (the array is empty), NOT the seed template. The seed fallback is
+ * reserved for products with NO config at all / a load error — that decision is
+ * made by the caller (configurator-loader), which only reaches here for a present,
+ * successfully-loaded config.
  */
-export function buildGroupsFromConfig(ctx: BuildContext): ConfiguratorGroup[] | null {
+export function buildGroupsFromConfig(ctx: BuildContext): ConfiguratorGroup[] {
   const groups: ConfiguratorGroup[] = [];
   for (const kind of ENGINE_ORDER) {
     const g = ENGINES[kind].toGroup(ctx);
     if (g) groups.push(g);
   }
-  return groups.length ? groups : null;
+  return groups;
 }
 
 /** Init the live selection state for a product's groups (dispatches per kind). */

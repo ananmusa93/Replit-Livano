@@ -3,6 +3,10 @@ import 'server-only';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { syncEntityUsages } from '@/lib/server/media';
 import type { DiscountType, LocalizedText } from '@/lib/utils';
+import type { ConfiguratorConfig } from '@/lib/configurator/registry';
+import { listFabricCatalogOptions } from '@/lib/server/admin/fabric-catalogs';
+import { listSizeEngineOptions } from '@/lib/server/admin/size-engines';
+import { listAddonOptions } from '@/lib/server/admin/addons';
 
 /**
  * Admin-side Products data + write layer (Slice 6 — Products end-to-end).
@@ -311,10 +315,17 @@ export type ProductEditData = {
   gallery: string[];
   categoryIds: string[];
   collectionIds: string[];
+  /** Per-product configurator config (Layer 2). null = uses the default template. */
+  configurator: ConfiguratorConfig | null;
   seo: Record<string, unknown>;
   noindex: boolean;
   updatedAt: string;
 };
+
+/** Normalize a DB `configurator` jsonb value to a typed config (or null). */
+function asConfiguratorConfig(v: unknown): ConfiguratorConfig | null {
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as ConfiguratorConfig) : null;
+}
 
 export async function getProductForEdit(id: string): Promise<ProductEditData | null> {
   const admin = getSupabaseAdmin();
@@ -356,6 +367,7 @@ export async function getProductForEdit(id: string): Promise<ProductEditData | n
     gallery: (imagesRes.data ?? []).map((r) => r.storage_path as string),
     categoryIds: (catsRes.data ?? []).map((r) => r.category_id as string),
     collectionIds: (collsRes.data ?? []).map((r) => r.collection_id as string),
+    configurator: asConfiguratorConfig(p.configurator),
     seo: (p.seo as Record<string, unknown>) ?? {},
     noindex: !!p.noindex,
     updatedAt: (p.updated_at as string) ?? '',
@@ -386,6 +398,8 @@ export interface SaveProductInput {
   gallery?: string[];
   categoryIds?: string[];
   collectionIds?: string[];
+  /** Per-product configurator config. null clears it (→ default template); omit to leave unchanged. */
+  configurator?: ConfiguratorConfig | null;
   seo?: Record<string, unknown>;
   noindex?: boolean;
 }
@@ -461,6 +475,9 @@ export async function saveProduct(
     seo: input.seo ?? {},
     noindex: !!input.noindex,
     updated_by: actorId ?? null,
+    // Per-product configurator (Layer 2). Written only when the caller provides it
+    // (undefined → leave the column untouched, so non-editor saves never clobber it).
+    ...(input.configurator !== undefined ? { configurator: input.configurator } : {}),
   };
 
   let productId = input.id;
@@ -704,8 +721,27 @@ export async function duplicateProduct(
     gallery: src.gallery,
     categoryIds: src.categoryIds,
     collectionIds: src.collectionIds,
+    configurator: src.configurator, // a copy keeps the same configurator setup
     seo: src.seo,
     noindex: src.noindex,
   };
   return saveProduct(input, actorId);
+}
+
+// ── Configurator library options (for the product Configurator tab pickers) ──
+
+export type ConfiguratorOptions = {
+  sizeEngines: { id: string; name: LocalizedText }[];
+  fabricCatalogs: { id: string; name: LocalizedText }[];
+  addons: { id: string; name: LocalizedText }[];
+};
+
+/** Active size engines / fabric catalogs / add-ons for the per-product checklists. */
+export async function getConfiguratorOptions(): Promise<ConfiguratorOptions> {
+  const [sizeEngines, fabricCatalogs, addons] = await Promise.all([
+    listSizeEngineOptions(),
+    listFabricCatalogOptions(),
+    listAddonOptions(),
+  ]);
+  return { sizeEngines, fabricCatalogs, addons };
 }

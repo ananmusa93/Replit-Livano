@@ -21,11 +21,14 @@ import { MediaField, MediaGalleryField } from './media-field';
 import { TabbedEntityEditor, type EditorTab } from './tabbed-entity-editor';
 import { PublishControls } from './publish-controls';
 import { RelationMultiSelect } from './relation-multi-select';
+import { ProductConfiguratorTab, normalizeConfiguratorConfig } from './product-configurator-tab';
 import { saveProductAction, deleteProductAction } from '@/app/admin/(protected)/catalog/products/actions';
+import type { ConfiguratorConfig } from '@/lib/configurator/registry';
 import type {
   ProductEditData,
   CategoryOption,
   CollectionOption,
+  ConfiguratorOptions,
   SaveProductInput,
   ProductStatus,
 } from '@/lib/server/admin/products';
@@ -102,10 +105,12 @@ export function ProductEditor({
   initial,
   categories,
   collections,
+  configuratorOptions,
 }: {
   initial?: ProductEditData;
   categories: CategoryOption[];
   collections: CollectionOption[];
+  configuratorOptions: ConfiguratorOptions;
 }) {
   const router = useRouter();
   const [saving, startSave] = useTransition();
@@ -148,6 +153,13 @@ export function ProductEditor({
   // Organization (categories + collections — the Product owns these links)
   const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
   const [collectionIds, setCollectionIds] = useState<string[]>(initial?.collectionIds ?? []);
+
+  // Configurator (Layer 2): master "customize" toggle + the working config draft.
+  // Off → save null (default template); on → save the authored sections.
+  const [configuratorOn, setConfiguratorOn] = useState(!!initial?.configurator);
+  const [configuratorCfg, setConfiguratorCfg] = useState<ConfiguratorConfig>(() =>
+    normalizeConfiguratorConfig(initial?.configurator),
+  );
 
   // SEO
   const [metaTitle, setMetaTitle] = useState<LocalizedText>(toLT(initial?.seo?.metaTitle));
@@ -205,6 +217,7 @@ export function ProductEditor({
       gallery,
       categoryIds,
       collectionIds,
+      configurator: configuratorOn ? configuratorCfg : null,
       seo,
       noindex,
     };
@@ -451,6 +464,16 @@ export function ProductEditor({
     </Section>
   );
 
+  const configuratorTab = (
+    <ProductConfiguratorTab
+      enabled={configuratorOn}
+      onEnabledChange={setConfiguratorOn}
+      value={configuratorCfg}
+      onChange={setConfiguratorCfg}
+      options={configuratorOptions}
+    />
+  );
+
   const soonNotice = (text: string) => (
     <div className="rounded-2xl border border-dashed border-sand-300 bg-white px-5 py-10 text-center text-sm text-ink-muted">
       {text}
@@ -477,8 +500,8 @@ export function ProductEditor({
     {
       key: 'configurator',
       label: 'Configurator',
-      soon: true,
-      content: soonNotice('Configurator authoring lands in a later slice, once the storefront reads authored options.'),
+      content: configuratorTab,
+      badge: configuratorOn ? 'on' : undefined,
     },
     {
       key: 'translations',
