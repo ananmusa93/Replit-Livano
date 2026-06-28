@@ -79,7 +79,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
         label: 'Homepage',
         href: '/admin/website/homepage',
         cap: 'content.manage',
-        soon: true,
         description: 'Hero, sections and merchandising blocks.',
       },
       {

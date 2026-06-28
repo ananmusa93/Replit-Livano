@@ -272,6 +272,21 @@ export async function listCollectionOptions(): Promise<CollectionOption[]> {
   return data.map((r) => ({ id: r.id as string, name: asLocalized(r.title) }));
 }
 
+// ── Product options (for manual product selection in the Visual Builder) ─────
+
+export type ProductOption = { id: string; name: LocalizedText };
+
+export async function listProductOptions(limit = 200): Promise<ProductOption[]> {
+  const admin = getSupabaseAdmin();
+  const { data, error } = await admin
+    .from('products')
+    .select('id, name, created_at')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error || !data) return [];
+  return data.map((r) => ({ id: r.id as string, name: asLocalized(r.name) }));
+}
+
 // ── Edit (single product, fully hydrated) ───────────────────────────────────
 
 export type ProductEditData = {

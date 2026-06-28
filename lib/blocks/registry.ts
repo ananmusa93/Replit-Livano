@@ -10,18 +10,30 @@ import type { Block, BlockDef, BlockType } from './types';
  * + a renderer + an editor — nothing else changes (the "Add block" menu, the renderer
  * dispatch, and the editor dispatch are all generated from this list).
  */
+/** Reference blocks are "configured" unless a manual selection is left empty. */
+function refValidate(s: Record<string, unknown>): string[] {
+  if (s.source === 'manual' && !(Array.isArray(s.ids) && s.ids.length)) return ['No items selected'];
+  return [];
+}
+
+const HERO_PRESETS = [
+  { key: 'standard', label: 'Standard', settings: { height: 'standard', overlay: 'light', animation: 'fade' } },
+  { key: 'minimal', label: 'Minimal', settings: { height: 'standard', overlay: 'none', animation: 'none' } },
+  { key: 'bold', label: 'Bold', settings: { height: 'full', overlay: 'strong', animation: 'fade' } },
+];
+
 export const BLOCK_DEFS: BlockDef[] = [
-  { type: 'hero', label: 'Hero Banner', family: 'content', singleton: true, description: 'Full-width hero carousel.', defaultSettings: {} },
-  { type: 'announcement-bar', label: 'Announcement Bar', family: 'content', singleton: true, description: 'Scrolling announcement marquee.', defaultSettings: {} },
-  { type: 'community-ugc', label: 'Community Gallery', family: 'reference', description: 'Customer photos (UGC).', defaultSettings: {} },
-  { type: 'instagram-feed', label: 'Instagram Gallery', family: 'reference', description: 'Instagram post grid.', defaultSettings: {} },
-  { type: 'category-grid', label: 'Featured Categories', family: 'reference', description: 'Browsable category grid.', defaultSettings: {} },
-  { type: 'best-sellers', label: 'Best Sellers', family: 'reference', description: 'Best-selling products.', defaultSettings: {} },
-  { type: 'shop-by-look', label: 'Shop by Look', family: 'content', singleton: true, description: 'Shoppable lifestyle image with hotspots.', defaultSettings: {} },
-  { type: 'collection-showcase', label: 'Featured Collections', family: 'reference', description: 'Curated collection showcase.', defaultSettings: {} },
-  { type: 'brand-story', label: 'Brand Story', family: 'content', singleton: true, description: 'Brand narrative band.', defaultSettings: {} },
-  { type: 'testimonials', label: 'Testimonials', family: 'reference', description: 'Customer testimonials.', defaultSettings: {} },
-  { type: 'blog-preview', label: 'Blog Highlights', family: 'reference', description: 'Latest blog posts.', defaultSettings: {} },
+  { type: 'hero', label: 'Hero Banner', family: 'content', singleton: true, editor: 'page', description: 'Full-width hero carousel.', presets: HERO_PRESETS, defaultSettings: { height: 'standard', overlay: 'light', animation: 'fade', deviceVisibility: 'all' } },
+  { type: 'announcement-bar', label: 'Announcement Bar', family: 'content', singleton: true, editor: 'drawer', description: 'Scrolling announcement marquee.', defaultSettings: { deviceVisibility: 'all' } },
+  { type: 'community-ugc', label: 'Community Gallery', family: 'reference', editor: 'drawer', description: 'Customer photos (UGC).', defaultSettings: { source: 'auto', limit: 6, layout: 'grid', deviceVisibility: 'all' }, validate: refValidate },
+  { type: 'instagram-feed', label: 'Instagram Gallery', family: 'reference', editor: 'drawer', description: 'Instagram post grid.', defaultSettings: { source: 'auto', limit: 9, layout: 'grid', deviceVisibility: 'all' }, validate: refValidate },
+  { type: 'category-grid', label: 'Featured Categories', family: 'reference', editor: 'drawer', description: 'Browsable category grid.', defaultSettings: { source: 'auto', layout: 'grid', deviceVisibility: 'all' }, validate: refValidate },
+  { type: 'best-sellers', label: 'Best Sellers', family: 'reference', editor: 'drawer', description: 'Best-selling products.', defaultSettings: { source: 'auto', limit: 8, layout: 'grid', deviceVisibility: 'all' }, validate: refValidate },
+  { type: 'shop-by-look', label: 'Shop by Look', family: 'content', singleton: true, editor: 'page', description: 'Shoppable lifestyle image with hotspots.', defaultSettings: { deviceVisibility: 'all' } },
+  { type: 'collection-showcase', label: 'Featured Collections', family: 'reference', editor: 'drawer', description: 'Curated collection showcase.', defaultSettings: { source: 'auto', limit: 5, layout: 'grid', deviceVisibility: 'all' }, validate: refValidate },
+  { type: 'brand-story', label: 'Brand Story', family: 'content', singleton: true, editor: 'drawer', description: 'Brand narrative band.', defaultSettings: { deviceVisibility: 'all' } },
+  { type: 'testimonials', label: 'Testimonials', family: 'reference', editor: 'drawer', description: 'Customer testimonials.', defaultSettings: { source: 'auto', layout: 'grid', deviceVisibility: 'all' }, validate: refValidate },
+  { type: 'blog-preview', label: 'Blog Highlights', family: 'reference', editor: 'drawer', description: 'Latest blog posts.', defaultSettings: { source: 'auto', limit: 3, layout: 'grid', deviceVisibility: 'all' }, validate: refValidate },
 ];
 
 const BY_TYPE = new Map<string, BlockDef>(BLOCK_DEFS.map((d) => [d.type, d]));

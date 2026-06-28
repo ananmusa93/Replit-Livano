@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
  */
 
 const ITEMS: { title: string; desc: string; href?: string; Icon: typeof Home }[] = [
-  { title: 'Homepage', desc: 'Hero, sections and merchandising blocks.', Icon: Home },
+  { title: 'Homepage', desc: 'Hero, sections and merchandising blocks.', href: '/admin/website/homepage', Icon: Home },
   { title: 'Pages', desc: 'About, FAQ, contact and policy pages.', href: '/admin/website/pages', Icon: FileText },
   { title: 'Blog', desc: 'Articles and editorial content.', href: '/admin/website/blog', Icon: Newspaper },
 ];

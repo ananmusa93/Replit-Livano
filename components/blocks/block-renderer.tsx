@@ -77,9 +77,19 @@ export function BlockRenderer({ blocks, locale }: { blocks: Block[]; locale: Loc
     <>
       {blocks
         .filter((b) => b.enabled)
-        .map((b) => (
-          <BlockView key={b.id} block={b} locale={locale} />
-        ))}
+        .map((b) => {
+          // Device visibility is honored centrally (no per-section change needed).
+          const dv = (b.settings as Record<string, unknown> | undefined)?.deviceVisibility;
+          const cls = dv === 'desktop' ? 'hidden md:block' : dv === 'mobile' ? 'md:hidden' : undefined;
+          if (cls) {
+            return (
+              <div key={b.id} className={cls}>
+                <BlockView block={b} locale={locale} />
+              </div>
+            );
+          }
+          return <BlockView key={b.id} block={b} locale={locale} />;
+        })}
     </>
   );
 }
