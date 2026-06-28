@@ -7,6 +7,7 @@ import {
 } from '@/lib/data/products-detail-seed';
 import type { Product } from '@/lib/supabase/types';
 import type { ProductDetail, ProductReview, ProductTab } from '@/lib/configurator/types';
+import { loadConfiguratorGroups } from '@/lib/server/configurator-loader';
 
 /**
  * Resolve a product's full detail (configurator included), DB-backed with a seed fallback.
@@ -22,10 +23,10 @@ import type { ProductDetail, ProductReview, ProductTab } from '@/lib/configurato
  * Hydration model: a DB product is built from the default template baseline
  * (`buildDetailFromCatalog` → consistent price math + the default configurator),
  * then real DB data is overlaid where present (head columns, gallery from
- * product_images, tabs/reviews from their tables). The per-product configurator
- * OPTION data (option_groups/options/fabrics) is authored in the admin editor
- * (Slice 6); until then a DB product uses the default-template `groups`, so this
- * loader never fabricates a speculative generic→specialized option mapping.
+ * product_images, tabs/reviews from their tables). The configurator `groups` are
+ * loaded from the DB (products.configurator + the global libraries) via
+ * `loadConfiguratorGroups`; a product with no authored config falls back to the
+ * default-template `groups` (zero behavior change until it's authored).
  */
 
 type Row = Record<string, any>;
@@ -70,8 +71,8 @@ function mapReview(r: Row): ProductReview {
 async function hydrateDetail(supabase: NonNullable<ReturnType<typeof getSupabaseServer>>, product: Row): Promise<ProductDetail> {
   const id = product.id as string;
 
-  // Gallery + content in parallel; each degrades to [] on its own error.
-  const [imagesRes, tabsRes, reviewsRes] = await Promise.all([
+  // Gallery + content + configurator groups in parallel; each degrades safely.
+  const [imagesRes, tabsRes, reviewsRes, dbGroups] = await Promise.all([
     supabase.from('product_images').select('storage_path').eq('product_id', id).order('position'),
     supabase.from('product_tabs').select('*').eq('product_id', id).eq('is_visible', true).order('position'),
     supabase
@@ -80,6 +81,7 @@ async function hydrateDetail(supabase: NonNullable<ReturnType<typeof getSupabase
       .eq('product_id', id)
       .eq('is_visible', true)
       .order('created_at', { ascending: false }),
+    loadConfiguratorGroups(supabase, product),
   ]);
 
   const base = buildDetailFromCatalog(rowToCatalogProduct(product));
@@ -102,7 +104,9 @@ async function hydrateDetail(supabase: NonNullable<ReturnType<typeof getSupabase
     gallery: images.length ? images : base.gallery,
     tabs: tabs.length ? tabs : base.tabs,
     reviews: reviews.length ? reviews : base.reviews,
-    // groups: base.groups (default configurator) until Slice 6 seeds per-product options.
+    // Configurator groups: DB-authored (products.configurator + global libraries)
+    // when present, else the in-repo seed template (zero change until authored).
+    groups: dbGroups ?? base.groups,
   };
 }
 
