@@ -121,7 +121,8 @@ export interface ProductTab {
   label: LocalizedText;
   body?: LocalizedText;
   bullets?: LocalizedText[];
-  showDimensions?: boolean; // renders the dimensions diagram
+  image?: string; // optional attached image (diagram / illustration); overrides the built-in diagram
+  showDimensions?: boolean; // renders the built-in dimensions diagram (when no image)
 }
 
 // ── Full product detail ──────────────────────────────────────────────

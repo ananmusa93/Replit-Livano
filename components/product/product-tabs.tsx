@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 import type { ProductTab } from '@/lib/configurator/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { pick } from '@/lib/utils';
+import { StoreImage } from '@/components/ui/store-image';
 
 function DimensionsDiagram({ locale }: { locale: Locale }) {
   const unit = locale === 'he' ? 'ס״מ' : 'cm';
@@ -60,24 +61,39 @@ export function ProductTabs({ tabs, locale }: { tabs: ProductTab[]; locale: Loca
         />
       </div>
 
-      <div className={`grid gap-8 py-8 ${active.showDimensions ? 'md:grid-cols-2' : ''}`}>
-        <div>
-          {active.body && <p className="text-sm leading-relaxed text-ink-muted">{pick(active.body, locale)}</p>}
-          {!!active.bullets?.length && (
-            <ul className="mt-4 space-y-2 text-sm text-ink">
-              {active.bullets.map((b, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">
-                    <Check className="h-3 w-3" strokeWidth={3} />
-                  </span>
-                  {pick(b, locale)}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        {active.showDimensions && <DimensionsDiagram locale={locale} />}
-      </div>
+      {(() => {
+        // The side column shows an authored image when present, else the built-in
+        // dimensions diagram (when enabled). Either one switches to a 2-col layout.
+        const hasSide = !!active.image || !!active.showDimensions;
+        return (
+          <div className={`grid gap-8 py-8 ${hasSide ? 'md:grid-cols-2' : ''}`}>
+            <div>
+              {active.body && (
+                <p className="whitespace-pre-line text-sm leading-relaxed text-ink-muted">{pick(active.body, locale)}</p>
+              )}
+              {!!active.bullets?.length && (
+                <ul className="mt-4 space-y-2 text-sm text-ink">
+                  {active.bullets.map((b, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">
+                        <Check className="h-3 w-3" strokeWidth={3} />
+                      </span>
+                      {pick(b, locale)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {active.image ? (
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-sand-200">
+                <StoreImage path={active.image} alt={pick(active.label, locale)} fill context="gallery" className="object-contain" />
+              </div>
+            ) : active.showDimensions ? (
+              <DimensionsDiagram locale={locale} />
+            ) : null}
+          </div>
+        );
+      })()}
     </section>
   );
 }

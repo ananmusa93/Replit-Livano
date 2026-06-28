@@ -7,6 +7,7 @@ import type { ConfiguratorConfig } from '@/lib/configurator/registry';
 import { listFabricCatalogOptions } from '@/lib/server/admin/fabric-catalogs';
 import { listSizeEngineOptions } from '@/lib/server/admin/size-engines';
 import { listAddonOptions } from '@/lib/server/admin/addons';
+import { normalizeInfoTabs, type ProductInfoTab } from '@/lib/config/product-info-tabs';
 
 /**
  * Admin-side Products data + write layer (Slice 6 — Products end-to-end).
@@ -317,10 +318,27 @@ export type ProductEditData = {
   collectionIds: string[];
   /** Per-product configurator config (Layer 2). null = uses the default template. */
   configurator: ConfiguratorConfig | null;
+  /** Per-product Product Information tabs (Product Information Engine). */
+  infoTabs: ProductInfoTab[];
   seo: Record<string, unknown>;
   noindex: boolean;
   updatedAt: string;
 };
+
+/** DB product_tabs row → the shared ProductInfoTab shape (admin editor). */
+function rowToInfoTab(r: Record<string, any>): ProductInfoTab {
+  return normalizeInfoTabs([
+    {
+      key: r.key,
+      title: r.title,
+      body: r.body,
+      bullets: r.bullets,
+      image: r.image_path,
+      showDimensions: r.show_dimensions,
+      enabled: r.is_visible,
+    },
+  ])[0];
+}
 
 /** Normalize a DB `configurator` jsonb value to a typed config (or null). */
 function asConfiguratorConfig(v: unknown): ConfiguratorConfig | null {
@@ -332,10 +350,15 @@ export async function getProductForEdit(id: string): Promise<ProductEditData | n
   const { data: p, error } = await admin.from('products').select('*').eq('id', id).maybeSingle();
   if (error || !p) return null;
 
-  const [imagesRes, catsRes, collsRes] = await Promise.all([
+  const [imagesRes, catsRes, collsRes, tabsRes] = await Promise.all([
     admin.from('product_images').select('storage_path, position').eq('product_id', id).order('position', { ascending: true }),
     admin.from('product_categories').select('category_id').eq('product_id', id).order('position', { ascending: true }),
     admin.from('product_collections').select('collection_id').eq('product_id', id).order('position', { ascending: true }),
+    admin
+      .from('product_tabs')
+      .select('key, title, body, bullets, image_path, show_dimensions, is_visible, position')
+      .eq('product_id', id)
+      .order('position', { ascending: true }),
   ]);
 
   return {
@@ -368,6 +391,7 @@ export async function getProductForEdit(id: string): Promise<ProductEditData | n
     categoryIds: (catsRes.data ?? []).map((r) => r.category_id as string),
     collectionIds: (collsRes.data ?? []).map((r) => r.collection_id as string),
     configurator: asConfiguratorConfig(p.configurator),
+    infoTabs: (tabsRes.data ?? []).map(rowToInfoTab),
     seo: (p.seo as Record<string, unknown>) ?? {},
     noindex: !!p.noindex,
     updatedAt: (p.updated_at as string) ?? '',
@@ -400,6 +424,8 @@ export interface SaveProductInput {
   collectionIds?: string[];
   /** Per-product configurator config. null clears it (→ default template); omit to leave unchanged. */
   configurator?: ConfiguratorConfig | null;
+  /** Per-product Product Information tabs. Omit to leave the tabs unchanged. */
+  infoTabs?: ProductInfoTab[];
   seo?: Record<string, unknown>;
   noindex?: boolean;
 }
@@ -539,11 +565,42 @@ export async function saveProduct(
     if (error) throw new Error('Saved the product, but collections could not be linked: ' + error.message);
   }
 
+  // Replace Product Information tabs (product_tabs) — delete + re-insert with
+  // position, mirroring the gallery. Only when the caller provides them (the
+  // product editor's Information tab co-saves; non-editor saves leave them intact).
+  let tabImagePaths: string[] = [];
+  if (input.infoTabs !== undefined) {
+    const tabs = normalizeInfoTabs(input.infoTabs);
+    tabImagePaths = Array.from(new Set(tabs.map((t) => t.image?.trim()).filter((p): p is string => !!p)));
+    await admin.from('product_tabs').delete().eq('product_id', productId);
+    if (tabs.length) {
+      const { error } = await admin.from('product_tabs').insert(
+        tabs.map((t, i) => ({
+          product_id: productId,
+          key: t.key,
+          title: t.title,
+          body: t.body,
+          bullets: t.bullets ?? [],
+          image_path: t.image?.trim() ? t.image.trim() : null,
+          show_dimensions: !!t.showDimensions,
+          is_visible: t.enabled !== false,
+          position: i,
+        })),
+      );
+      if (error) throw new Error('Saved the product, but the information tabs could not be stored: ' + error.message);
+    }
+  } else {
+    // Tabs untouched → preserve their existing image usages in the registry.
+    const { data } = await admin.from('product_tabs').select('image_path').eq('product_id', productId);
+    tabImagePaths = Array.from(new Set((data ?? []).map((r) => (r.image_path as string | null) ?? '').filter(Boolean)));
+  }
+
   // Reconcile the media usage registry (CMS owns media_usages — 0006 contract).
   const ogImage = typeof input.seo?.ogImage === 'string' ? (input.seo.ogImage as string) : '';
   await syncEntityUsages('products', productId, [
     { field: 'image_path', paths: input.imagePath?.trim() ? [input.imagePath.trim()] : [] },
     { field: 'gallery', paths: gallery },
+    { field: 'info_tabs', paths: tabImagePaths },
     { field: 'seo.ogImage', paths: ogImage ? [ogImage] : [] },
   ]);
 
@@ -722,6 +779,7 @@ export async function duplicateProduct(
     categoryIds: src.categoryIds,
     collectionIds: src.collectionIds,
     configurator: src.configurator, // a copy keeps the same configurator setup
+    infoTabs: src.infoTabs, // a copy keeps the same information tabs
     seo: src.seo,
     noindex: src.noindex,
   };

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Palette, Ruler, PlusCircle, ChevronLeft } from 'lucide-react';
+import { Palette, Ruler, PlusCircle, FileText, ChevronLeft } from 'lucide-react';
 import { requireCapability } from '@/lib/auth/admin';
 
 // Auth-gated: run the guard on every request.
@@ -29,6 +29,12 @@ const ITEMS: { title: string; desc: string; href: string; Icon: typeof Palette }
     desc: 'Global accessories (storage, mattress, lighting …) products can offer.',
     href: '/admin/catalog/configurator/addons',
     Icon: PlusCircle,
+  },
+  {
+    title: 'Product Info Templates',
+    desc: 'Reusable information-tab sets (Bed, Sofa, Dining …) to apply to products.',
+    href: '/admin/catalog/configurator/info-templates',
+    Icon: FileText,
   },
 ];
 

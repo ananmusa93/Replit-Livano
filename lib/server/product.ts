@@ -48,12 +48,17 @@ function rowToCatalogProduct(r: Row): Product {
   };
 }
 
-/** DB `product_tabs` row → ProductTab. (bullets/showDimensions are template-only.) */
+/** DB `product_tabs` row → ProductTab (full Product Information Engine shape). */
 function mapTab(r: Row): ProductTab {
+  const bullets = Array.isArray(r.bullets) ? r.bullets : [];
+  const image = (r.image_path as string | null) ?? '';
   return {
     id: r.id,
     label: r.title,
     body: r.body ?? undefined,
+    bullets: bullets.length ? bullets : undefined,
+    image: image || undefined,
+    showDimensions: !!r.show_dimensions,
   };
 }
 
@@ -88,6 +93,11 @@ async function hydrateDetail(supabase: NonNullable<ReturnType<typeof getSupabase
   const images = (imagesRes.data ?? []).map((r: Row) => r.storage_path).filter(Boolean);
   const tabs = (tabsRes.data ?? []).map(mapTab);
   const reviews = (reviewsRes.data ?? []).map(mapReview);
+
+  // Product Information section visibility (Configurator → details). When a product
+  // explicitly disables it, render no tabs; otherwise authored tabs, else the seed.
+  const cfg = product.configurator as Record<string, any> | null;
+  const detailsHidden = !!(cfg && typeof cfg === 'object' && cfg.details && cfg.details.enabled === false);
   const productionDays =
     product.production_days_min != null && product.production_days_max != null
       ? ([product.production_days_min, product.production_days_max] as [number, number])
@@ -102,7 +112,7 @@ async function hydrateDetail(supabase: NonNullable<ReturnType<typeof getSupabase
     productionDays,
     highlights: product.highlights ?? base.highlights,
     gallery: images.length ? images : base.gallery,
-    tabs: tabs.length ? tabs : base.tabs,
+    tabs: detailsHidden ? [] : tabs.length ? tabs : base.tabs,
     reviews: reviews.length ? reviews : base.reviews,
     // Configurator groups: DB-authored (products.configurator + global libraries)
     // when present, else the in-repo seed template (zero change until authored).

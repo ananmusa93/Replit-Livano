@@ -22,8 +22,11 @@ import { TabbedEntityEditor, type EditorTab } from './tabbed-entity-editor';
 import { PublishControls } from './publish-controls';
 import { RelationMultiSelect } from './relation-multi-select';
 import { ProductConfiguratorTab, normalizeConfiguratorConfig } from './product-configurator-tab';
+import { ProductInfoEditorTab } from './product-info-editor-tab';
 import { saveProductAction, deleteProductAction } from '@/app/admin/(protected)/catalog/products/actions';
 import type { ConfiguratorConfig } from '@/lib/configurator/registry';
+import type { ProductInfoTab } from '@/lib/config/product-info-tabs';
+import type { InfoTemplateOption } from '@/lib/server/admin/info-templates';
 import type {
   ProductEditData,
   CategoryOption,
@@ -106,11 +109,13 @@ export function ProductEditor({
   categories,
   collections,
   configuratorOptions,
+  infoTemplates,
 }: {
   initial?: ProductEditData;
   categories: CategoryOption[];
   collections: CollectionOption[];
   configuratorOptions: ConfiguratorOptions;
+  infoTemplates: InfoTemplateOption[];
 }) {
   const router = useRouter();
   const [saving, startSave] = useTransition();
@@ -160,6 +165,9 @@ export function ProductEditor({
   const [configuratorCfg, setConfiguratorCfg] = useState<ConfiguratorConfig>(() =>
     normalizeConfiguratorConfig(initial?.configurator),
   );
+
+  // Product Information tabs (Product Information Engine).
+  const [infoTabs, setInfoTabs] = useState<ProductInfoTab[]>(initial?.infoTabs ?? []);
 
   // SEO
   const [metaTitle, setMetaTitle] = useState<LocalizedText>(toLT(initial?.seo?.metaTitle));
@@ -218,6 +226,7 @@ export function ProductEditor({
       categoryIds,
       collectionIds,
       configurator: configuratorOn ? configuratorCfg : null,
+      infoTabs,
       seo,
       noindex,
     };
@@ -474,6 +483,10 @@ export function ProductEditor({
     />
   );
 
+  const informationTab = (
+    <ProductInfoEditorTab value={infoTabs} onChange={setInfoTabs} templates={infoTemplates} />
+  );
+
   const soonNotice = (text: string) => (
     <div className="rounded-2xl border border-dashed border-sand-300 bg-white px-5 py-10 text-center text-sm text-ink-muted">
       {text}
@@ -502,6 +515,12 @@ export function ProductEditor({
       label: 'Configurator',
       content: configuratorTab,
       badge: configuratorOn ? 'on' : undefined,
+    },
+    {
+      key: 'information',
+      label: 'Information',
+      content: informationTab,
+      badge: infoTabs.length || undefined,
     },
     {
       key: 'translations',
