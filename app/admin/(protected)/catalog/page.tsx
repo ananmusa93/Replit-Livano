@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Package, FolderTree, Layers, ChevronLeft } from 'lucide-react';
+import { Package, FolderTree, Layers, SlidersHorizontal, ChevronLeft } from 'lucide-react';
 import { requireCapability } from '@/lib/auth/admin';
 
 // Auth-gated: run the guard on every request.
@@ -14,6 +14,7 @@ const ITEMS: { title: string; desc: string; href?: string; Icon: typeof Package 
   { title: 'Products', desc: 'Create and edit products, images, pricing and configurator.', href: '/admin/catalog/products', Icon: Package },
   { title: 'Categories', desc: 'Organize the catalog into rooms, item types and brands.', href: '/admin/catalog/categories', Icon: FolderTree },
   { title: 'Collections', desc: 'Curated groupings featured across the storefront.', href: '/admin/catalog/collections', Icon: Layers },
+  { title: 'Configurator', desc: 'Fabric catalogs, size engines and add-ons — the global option libraries.', href: '/admin/catalog/configurator', Icon: SlidersHorizontal },
 ];
 
 export default async function CatalogHub() {
