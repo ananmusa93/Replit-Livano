@@ -8,6 +8,7 @@ import {
   type SaveCollectionInput,
 } from '@/lib/server/admin/collections';
 import { runWrite, revalidateAdmin, type ActionResult } from '@/lib/server/admin/action-helpers';
+import { revalidateStorefrontCatalog } from '@/lib/server/admin/revalidate-storefront';
 
 /**
  * Server Actions for the Collections module — capability-gated via runWrite
@@ -31,6 +32,7 @@ export async function saveCollectionAction(input: SaveCollectionInput): Promise<
     }
     const { id } = await saveCollection(input, session.id);
     revalidateAdmin(LIST, `${LIST}/${id}`);
+    revalidateStorefrontCatalog();
     return { id };
   });
 }
@@ -40,6 +42,7 @@ export async function deleteCollectionAction(id: string): Promise<ActionResult> 
     if (!id) throw new Error('Missing collection id.');
     await deleteCollection(id);
     revalidateAdmin(LIST);
+    revalidateStorefrontCatalog();
     return { id };
   });
 }
@@ -49,6 +52,7 @@ export async function duplicateCollectionAction(id: string): Promise<ActionResul
     if (!id) throw new Error('Missing collection id.');
     const { id: newId } = await duplicateCollection(id, session.id);
     revalidateAdmin(LIST);
+    revalidateStorefrontCatalog();
     return { id: newId };
   });
 }
@@ -59,6 +63,7 @@ export async function bulkCollectionsAction(action: string, ids: string[]): Prom
     if (action !== 'delete') throw new Error('Unknown bulk action.');
     const count = await bulkDeleteCollections(ids);
     revalidateAdmin(LIST);
+    revalidateStorefrontCatalog();
     return { count };
   });
   return result.ok ? { ok: true, count: result.count } : { ok: false, error: result.error };

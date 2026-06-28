@@ -7,6 +7,7 @@ import { routing, localeDir, type Locale } from '@/lib/i18n/routing';
 import { Toaster } from 'sonner';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
+import { DraftBanner } from '@/components/pages/draft-banner';
 import { WhatsAppFab } from '@/components/layout/whatsapp-fab';
 import { ShoppingProvider } from '@/components/shopping/shopping-provider';
 import './globals.css';
@@ -67,6 +68,7 @@ export default async function LocaleLayout({
       <body className="min-h-screen bg-sand font-sans text-ink antialiased">
         <NextIntlClientProvider messages={messages}>
           <ShoppingProvider>
+            <DraftBanner />
             <Header />
             <main>{children}</main>
             <Footer />

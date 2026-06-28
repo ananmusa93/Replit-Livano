@@ -9,6 +9,9 @@ import { PageHero } from '@/components/pages/page-hero';
 import { ContactForm } from '@/components/pages/contact-form';
 import { siteConfig } from '@/lib/config/site';
 
+// Reads draftMode() (admin Preview) → must render dynamically.
+export const dynamic = 'force-dynamic';
+
 interface Props {
   params: { locale: Locale };
 }

@@ -12,6 +12,7 @@ import {
   type ProductStatus,
 } from '@/lib/server/admin/products';
 import { ensureCapability } from '@/lib/server/admin/action-helpers';
+import { revalidateStorefrontCatalog } from '@/lib/server/admin/revalidate-storefront';
 
 /**
  * Server Actions for the Products module. These are the WRITE entry points —
@@ -57,6 +58,7 @@ export async function saveProductAction(input: SaveProductInput): Promise<Action
     const { id } = await saveProduct(input, guard.session.id);
     revalidatePath('/admin/catalog/products');
     revalidatePath(`/admin/catalog/products/${id}`);
+    revalidateStorefrontCatalog();
     return { ok: true, id };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Could not save the product.' };
@@ -71,6 +73,7 @@ export async function deleteProductAction(id: string): Promise<ActionResult> {
   try {
     await deleteProduct(id);
     revalidatePath('/admin/catalog/products');
+    revalidateStorefrontCatalog();
     return { ok: true, id };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Could not delete the product.' };
@@ -85,6 +88,7 @@ export async function duplicateProductAction(id: string): Promise<ActionResult> 
   try {
     const { id: newId } = await duplicateProduct(id, guard.session.id);
     revalidatePath('/admin/catalog/products');
+    revalidateStorefrontCatalog();
     return { ok: true, id: newId };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Could not duplicate the product.' };
@@ -120,6 +124,7 @@ export async function bulkProductsAction(action: string, ids: string[]): Promise
       return { ok: false, error: 'Unknown bulk action.' };
     }
     revalidatePath('/admin/catalog/products');
+    revalidateStorefrontCatalog();
     return { ok: true, count };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Could not update the selected products.' };

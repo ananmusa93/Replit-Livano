@@ -10,6 +10,9 @@ import { PageHero } from '@/components/pages/page-hero';
 import { FeatureGrid } from '@/components/pages/feature-grid';
 import { CtaBand } from '@/components/pages/cta-band';
 
+// Reads draftMode() (admin Preview) → must render dynamically.
+export const dynamic = 'force-dynamic';
+
 interface Props {
   params: { locale: Locale };
 }

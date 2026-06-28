@@ -8,6 +8,21 @@ import { pick } from '@/lib/utils';
 import type { LocalizedText } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
 import { getSupabaseServer } from '@/lib/supabase/server';
+import { draftMode } from 'next/headers';
+
+/**
+ * Whether Next.js Draft Mode is on (admin Preview). When true, the content/blog readers
+ * resolve unpublished rows too. Reading draftMode() opts the calling route into dynamic
+ * rendering — acceptable for the low-traffic content pages; the home/shop stay static
+ * (getHomeBlocks does NOT read it). Exception-guarded for non-request contexts.
+ */
+function isDraftPreview(): boolean {
+  try {
+    return draftMode().isEnabled;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Shared metadata builder for secondary pages: bilingual title/description,
@@ -60,12 +75,9 @@ async function getPageRow(slug: string): Promise<Row | null> {
   const supabase = getSupabaseServer();
   if (!supabase) return null; // not configured (seed-only) → caller uses seed
   try {
-    const { data, error } = await supabase
-      .from('pages')
-      .select('*')
-      .eq('slug', slug)
-      .eq('status', 'published')
-      .maybeSingle();
+    let query = supabase.from('pages').select('*').eq('slug', slug);
+    if (!isDraftPreview()) query = query.eq('status', 'published');
+    const { data, error } = await query.maybeSingle();
     if (error) {
       console.error(`[pages] pages row failed for "${slug}": ${error.message}`);
       return null;
@@ -294,12 +306,9 @@ export async function getBlogPost(slug: string): Promise<BlogPostDetail | null> 
   const supabase = getSupabaseServer();
   if (supabase) {
     try {
-      const { data, error } = await supabase
-        .from('blog_posts')
-        .select('*')
-        .eq('slug', slug)
-        .eq('status', 'published')
-        .maybeSingle();
+      let query = supabase.from('blog_posts').select('*').eq('slug', slug);
+      if (!isDraftPreview()) query = query.eq('status', 'published');
+      const { data, error } = await query.maybeSingle();
       if (error) {
         console.error(`[pages] blog_posts detail failed for "${slug}": ${error.message}`);
       } else {

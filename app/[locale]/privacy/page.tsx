@@ -6,6 +6,10 @@ import { getLegalPage, pageMetadata } from '@/lib/server/pages';
 import { LegalPage } from '@/components/pages/legal-page';
 
 const SLUG = 'privacy';
+
+// Reads draftMode() (admin Preview) → must render dynamically.
+export const dynamic = 'force-dynamic';
+
 interface Props {
   params: { locale: Locale };
 }

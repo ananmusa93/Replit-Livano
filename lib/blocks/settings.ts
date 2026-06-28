@@ -19,3 +19,10 @@ export function blockLimit(settings: Record<string, unknown> | undefined, fallba
   const n = settings?.limit;
   return typeof n === 'number' && n > 0 ? Math.floor(n) : fallback;
 }
+
+/** Manual selection ids when source='manual' (else null → use the automatic query). */
+export function manualIds(settings: Record<string, unknown> | undefined): string[] | null {
+  if (settings?.source !== 'manual') return null;
+  const ids = settings?.ids;
+  return Array.isArray(ids) && ids.length ? (ids as string[]) : null;
+}

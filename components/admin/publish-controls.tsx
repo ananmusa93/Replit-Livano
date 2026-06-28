@@ -90,6 +90,7 @@ export function PublishControls({
             href={previewHref}
             target="_blank"
             rel="noopener noreferrer"
+            prefetch={false}
             className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-sand-300 px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-sand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
           >
             <ExternalLink size={15} /> Preview

@@ -147,7 +147,7 @@ export function PageEditor({ def, initial }: { def: PageDef; initial: AdminPage 
       saving={saving}
       saveLabel="Save changes"
       canDelete={false}
-      previewHref={status === 'published' ? def.storefrontHref : undefined}
+      previewHref={`/api/preview?redirect=${encodeURIComponent(def.storefrontHref)}`}
       updatedAt={fmtUpdated(initial.updatedAt)}
     />
   );

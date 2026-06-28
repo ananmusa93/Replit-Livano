@@ -9,6 +9,7 @@ import {
   type SaveCategoryInput,
 } from '@/lib/server/admin/categories';
 import { runWrite, revalidateAdmin, type ActionResult } from '@/lib/server/admin/action-helpers';
+import { revalidateStorefrontCatalog } from '@/lib/server/admin/revalidate-storefront';
 
 /**
  * Server Actions for the Categories module — capability-gated via the shared
@@ -38,6 +39,7 @@ export async function saveCategoryAction(input: SaveCategoryInput): Promise<Acti
     }
     const { id } = await saveCategory(input, session.id);
     revalidateAdmin(LIST, `${LIST}/${id}`);
+    revalidateStorefrontCatalog();
     return { id };
   });
 }
@@ -47,6 +49,7 @@ export async function deleteCategoryAction(id: string): Promise<ActionResult> {
     if (!id) throw new Error('Missing category id.');
     await deleteCategory(id);
     revalidateAdmin(LIST);
+    revalidateStorefrontCatalog();
     return { id };
   });
 }
@@ -56,6 +59,7 @@ export async function duplicateCategoryAction(id: string): Promise<ActionResult>
     if (!id) throw new Error('Missing category id.');
     const { id: newId } = await duplicateCategory(id, session.id);
     revalidateAdmin(LIST);
+    revalidateStorefrontCatalog();
     return { id: newId };
   });
 }
@@ -69,6 +73,7 @@ export async function bulkCategoriesAction(action: string, ids: string[]): Promi
     else if (action === 'delete') count = await bulkDeleteCategories(ids);
     else throw new Error('Unknown bulk action.');
     revalidateAdmin(LIST);
+    revalidateStorefrontCatalog();
     return { count };
   });
   return result.ok ? { ok: true, count: result.count } : { ok: false, error: result.error };

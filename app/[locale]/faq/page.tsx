@@ -7,6 +7,9 @@ import { Container } from '@/components/ui/container';
 import { PageHero } from '@/components/pages/page-hero';
 import { FaqAccordion } from '@/components/pages/faq-accordion';
 
+// Reads draftMode() (admin Preview) → must render dynamically.
+export const dynamic = 'force-dynamic';
+
 interface Props {
   params: { locale: Locale };
 }

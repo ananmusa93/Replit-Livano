@@ -275,7 +275,7 @@ export function BlogEditor({ initial }: { initial?: AdminBlogPost }) {
       deleting={deleting}
       canDelete={isEdit}
       deleteLabel="Delete post"
-      previewHref={isEdit && slug && status === 'published' ? `/blog/${slug}` : undefined}
+      previewHref={isEdit && slug ? `/api/preview?redirect=${encodeURIComponent(`/blog/${slug}`)}` : undefined}
       updatedAt={fmtUpdated(initial?.updatedAt)}
     />
   );

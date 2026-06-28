@@ -10,6 +10,9 @@ import { SectionHeading } from '@/components/ui/section-heading';
 import { PageHero } from '@/components/pages/page-hero';
 import { NewsletterSignup } from '@/components/pages/newsletter-signup';
 
+// Reads draftMode() (admin Preview, blog index chrome) → must render dynamically.
+export const dynamic = 'force-dynamic';
+
 interface Props {
   params: { locale: Locale };
 }

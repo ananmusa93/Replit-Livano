@@ -14,5 +14,9 @@ export async function GET(req: NextRequest) {
 
   const safe = safeRedirectPath(req.nextUrl.searchParams.get('redirect'), req.url);
   draftMode().enable();
-  return NextResponse.redirect(new URL(safe, req.url));
+  const res = NextResponse.redirect(new URL(safe, req.url));
+  // Readable companion cookie so the client DraftBanner can offer "exit" without
+  // deopting the storefront layout (the draft cookie itself is httpOnly).
+  res.cookies.set('preview_active', '1', { path: '/', sameSite: 'lax' });
+  return res;
 }
