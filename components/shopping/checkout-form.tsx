@@ -11,6 +11,7 @@ import { imageUrl } from '@/lib/storage';
 import type { CheckoutFormData, PaymentMethod, PlacedOrder } from '@/lib/cart/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { useSiteSettings } from '@/components/providers/settings-provider';
+import { placeOrderAction } from '@/app/[locale]/checkout/actions';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -88,7 +89,38 @@ export function CheckoutForm({ locale }: Props) {
     setLoading(true);
 
     try {
-      const orderNumber = generateOrderNumber();
+      // Persist the order server-side (authoritative pricing + server order number).
+      // Resilient: if the write fails, fall back to a local number so the WhatsApp
+      // handoff still reaches the team and the sale isn't blocked.
+      let orderNumber = generateOrderNumber();
+      const placed = await placeOrderAction({
+        customer: {
+          fullName: form.fullName,
+          email: form.email,
+          phone: `${phoneCode}${form.phone}`,
+          country: form.country,
+          city: form.city,
+          address: form.address,
+        },
+        paymentMethod: form.paymentMethod,
+        locale,
+        items: items.map((it) => ({
+          productId: it.productId,
+          productSlug: it.productSlug,
+          name: it.name,
+          image: it.image,
+          basePrice: it.basePrice,
+          discountType: it.discountType,
+          discountValue: it.discountValue,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          priceOnRequest: it.priceOnRequest,
+          configSummary: it.configSummary,
+          selections: it.selections,
+        })),
+      });
+      if (placed.ok) orderNumber = placed.orderNumber;
+      else console.error('Order persist failed (continuing with WhatsApp):', placed.error);
 
       // Build WhatsApp message with full order details
       const itemLines = items.map((item) => {

@@ -177,7 +177,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     label: 'Orders',
     href: '/admin/orders',
     cap: 'orders.view',
-    soon: true,
     description: 'Order list, details and statuses.',
   },
   {
