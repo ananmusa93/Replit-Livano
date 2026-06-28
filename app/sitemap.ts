@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getDetailSlugs } from '@/lib/server/product';
 import { getBlogList, legalSlugs, getNoindexSlugs, getNoindexBlogSlugs } from '@/lib/server/pages';
 import { getAllCategories } from '@/lib/server/catalog';
+import { getLandingSlugs } from '@/lib/server/landing';
 
 type Freq = MetadataRoute.Sitemap[number]['changeFrequency'];
 
@@ -35,10 +36,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   };
 
   // Dynamic slugs (each seam falls back to seed on no-env / error).
-  const [productSlugs, blogPosts, categories, noindex, noindexBlog] = await Promise.all([
+  const [productSlugs, blogPosts, categories, landingSlugs, noindex, noindexBlog] = await Promise.all([
     getDetailSlugs(),
     getBlogList(),
     getAllCategories(),
+    getLandingSlugs(),
     getNoindexSlugs(),
     getNoindexBlogSlugs(),
   ]);
@@ -68,6 +70,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const post of blogPosts) {
     if (!hiddenBlog.has(post.slug)) entries.push(...localized(`blog/${post.slug}`, 'monthly', 0.6));
   }
+
+  // Landing pages (published, non-noindex — filtered in getLandingSlugs).
+  for (const slug of landingSlugs) entries.push(...localized(`lp/${slug}`, 'monthly', 0.5));
 
   return entries;
 }

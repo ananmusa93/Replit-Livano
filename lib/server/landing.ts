@@ -21,6 +21,23 @@ export interface LandingPageView {
   noindex: boolean;
 }
 
+/** Published, indexable (non-noindex) landing slugs — for the sitemap. */
+export async function getLandingSlugs(): Promise<string[]> {
+  const supabase = getSupabaseServer();
+  if (!supabase) return [];
+  try {
+    const { data, error } = await supabase
+      .from('pages')
+      .select('slug, noindex')
+      .eq('kind', 'landing')
+      .eq('status', 'published');
+    if (error || !data) return [];
+    return data.filter((r) => !r.noindex).map((r) => r.slug as string);
+  } catch {
+    return [];
+  }
+}
+
 export const getLandingPage = cache(async (slug: string): Promise<LandingPageView | null> => {
   const supabase = getSupabaseServer();
   if (!supabase) return null;
