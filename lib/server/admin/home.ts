@@ -54,7 +54,7 @@ export async function getHomeForEdit(): Promise<HomeForEdit> {
 }
 
 /** Sanitize the incoming blocks to the stored envelope (never trust the client shape). */
-function serializeBlocks(blocks: Block[]): Record<string, unknown>[] {
+export function serializeBlocks(blocks: Block[]): Record<string, unknown>[] {
   return (blocks || []).filter(Boolean).map((b) => ({
     id: String(b.id),
     type: b.type,
@@ -64,7 +64,7 @@ function serializeBlocks(blocks: Block[]): Record<string, unknown>[] {
 }
 
 /** Every image storage path referenced across all blocks (for the media usage registry). */
-function collectImagePaths(blocks: Block[]): string[] {
+export function collectImagePaths(blocks: Block[]): string[] {
   const out: string[] = [];
   for (const b of blocks) {
     const s = (b.settings || {}) as Record<string, unknown>;

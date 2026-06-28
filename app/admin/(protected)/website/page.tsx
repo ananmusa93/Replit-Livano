@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Home, FileText, Newspaper, ChevronLeft } from 'lucide-react';
+import { Home, FileText, Newspaper, LayoutTemplate, ChevronLeft } from 'lucide-react';
 import { requireCapability } from '@/lib/auth/admin';
 
 // Auth-gated: run the guard on every request.
@@ -14,6 +14,7 @@ const ITEMS: { title: string; desc: string; href?: string; Icon: typeof Home }[]
   { title: 'Homepage', desc: 'Hero, sections and merchandising blocks.', href: '/admin/website/homepage', Icon: Home },
   { title: 'Pages', desc: 'About, FAQ, contact and policy pages.', href: '/admin/website/pages', Icon: FileText },
   { title: 'Blog', desc: 'Articles and editorial content.', href: '/admin/website/blog', Icon: Newspaper },
+  { title: 'Landing pages', desc: 'Campaign and seasonal pages.', href: '/admin/website/landing', Icon: LayoutTemplate },
 ];
 
 export default async function WebsiteHub() {

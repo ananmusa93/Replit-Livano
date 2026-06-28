@@ -18,7 +18,8 @@ import { restrictToVerticalAxis, restrictToParentElement } from '@dnd-kit/modifi
 import type { Block, BlockType } from '@/lib/blocks/types';
 import { getBlockDef } from '@/lib/blocks/registry';
 import { PublishControls } from '@/components/admin/publish-controls';
-import { saveHomeAction } from '@/app/admin/(protected)/website/homepage/actions';
+import { saveBuilderAction, type BuilderTarget } from '@/app/admin/(protected)/website/builder-actions';
+import type { PageStatus } from '@/lib/server/admin/pages';
 import { SortableBlockRow } from './sortable-block-row';
 import { AddBlockPalette } from './add-block-palette';
 import { BlockEditorFields, type BuilderOptions } from './block-editor';
@@ -54,13 +55,26 @@ export function VisualBuilder({
   initialBlocks,
   updatedAt,
   options,
+  target = { kind: 'home' },
+  pageTitle = 'Homepage',
+  showStatus = false,
+  initialStatus = 'published',
+  previewHref = '/',
 }: {
   initialBlocks: Block[];
   updatedAt: string;
   options: BuilderOptions;
+  /** Which page this builder edits (home singleton or a landing row). */
+  target?: BuilderTarget;
+  pageTitle?: string;
+  /** Landing pages have a draft/published lifecycle; the home is always live. */
+  showStatus?: boolean;
+  initialStatus?: PageStatus;
+  previewHref?: string;
 }) {
   const router = useRouter();
   const [blocks, setBlocks] = useState<Block[]>(initialBlocks);
+  const [status, setStatus] = useState<PageStatus>(initialStatus);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -130,11 +144,10 @@ export function VisualBuilder({
 
   const save = () => {
     startSave(async () => {
-      // The home is a singleton that is always live; draft/preview arrives with Draft Mode (Phase C).
-      const r = await saveHomeAction({ blocks, status: 'published' });
+      const r = await saveBuilderAction(target, { blocks, status: showStatus ? status : 'published' });
       if (r.ok) {
         setDirty(false);
-        toast.success('Homepage saved');
+        toast.success(`${pageTitle} saved`);
         router.refresh();
       } else toast.error(r.error);
     });
@@ -176,7 +189,7 @@ export function VisualBuilder({
         <div>
           <div className="text-[11px] uppercase tracking-wide text-ink-muted">Visual Builder · Pages</div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-ink">Homepage</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">{pageTitle}</h1>
             <button
               onClick={() => toast('Page versions (Summer · Winter · Ramadan) — coming soon')}
               className="inline-flex items-center gap-1 rounded-full border border-sand-300 px-2.5 py-1 text-xs text-ink-muted hover:bg-sand-100"
@@ -226,10 +239,20 @@ export function VisualBuilder({
         <aside className="flex w-full flex-col gap-3 md:w-[220px] md:flex-shrink-0">
           <PageHealth blocks={blocks} />
           <PublishControls
+            status={showStatus ? status : undefined}
+            onStatusChange={
+              showStatus
+                ? (s) => {
+                    setStatus(s as PageStatus);
+                    mark();
+                  }
+                : undefined
+            }
+            statuses={['draft', 'published', 'archived']}
             onSave={save}
             saving={saving}
             saveLabel={dirty ? 'Save changes' : 'Saved'}
-            previewHref="/"
+            previewHref={previewHref}
             updatedAt={fmtUpdated(updatedAt)}
           />
         </aside>

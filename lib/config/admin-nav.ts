@@ -95,6 +95,13 @@ export const ADMIN_SECTIONS: AdminSection[] = [
         cap: 'content.manage',
         description: 'Articles and editorial content.',
       },
+      {
+        key: 'landing',
+        label: 'Landing pages',
+        href: '/admin/website/landing',
+        cap: 'content.manage',
+        description: 'Campaign and seasonal pages built with the Visual Builder.',
+      },
     ],
   },
   {
