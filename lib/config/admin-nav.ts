@@ -161,7 +161,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     label: 'Translations',
     href: '/admin/translations',
     cap: 'translations.manage',
-    soon: true,
     description: 'Hebrew / English content coverage.',
   },
   {
