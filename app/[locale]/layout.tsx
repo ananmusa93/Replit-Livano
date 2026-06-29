@@ -12,6 +12,8 @@ import { WhatsAppFab } from '@/components/layout/whatsapp-fab';
 import { ShoppingProvider } from '@/components/shopping/shopping-provider';
 import { SettingsProvider } from '@/components/providers/settings-provider';
 import { getSiteSettings } from '@/lib/server/settings';
+import { pick } from '@/lib/utils';
+import { imageUrl } from '@/lib/storage';
 import './globals.css';
 
 const heebo = Heebo({
@@ -32,23 +34,28 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-export function generateMetadata({ params: { locale } }: { params: { locale: string } }): Metadata {
+export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
   const isHe = locale === 'he';
-  return {
+  const loc = isHe ? 'he' : 'en';
+  const { seo } = await getSiteSettings();
+  const title = pick(seo.metaTitle, loc);
+  const description = pick(seo.metaDescription, loc);
+
+  const meta: Metadata = {
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
-    title: {
-      default: isHe ? 'LIVANO HOME — ריהוט יוקרתי בהתאמה אישית' : 'LIVANO HOME — Custom Luxury Furniture',
-      template: '%s | LIVANO HOME',
-    },
-    description: isHe
-      ? 'ריהוט מודרני ואיכותי בהתאמה אישית לבית שלכם — ספות, מיטות, שולחנות ועוד. עיצוב פרימיום, ייצור בעבודת יד ומשלוח בכל הארץ.'
-      : 'Modern, high-quality custom furniture for your home — sofas, beds, tables and more. Premium design, handcrafted, delivered across Israel.',
+    title: { default: title, template: `%s | ${seo.titleSuffix}` },
+    description,
     openGraph: {
       type: 'website',
-      siteName: 'LIVANO HOME',
+      siteName: seo.titleSuffix,
       locale: isHe ? 'he_IL' : 'en_US',
+      title,
+      description,
+      ...(seo.ogImage ? { images: [{ url: imageUrl(seo.ogImage) }] } : {}),
     },
   };
+  if (seo.googleSiteVerification) meta.verification = { google: seo.googleSiteVerification };
+  return meta;
 }
 
 export default async function LocaleLayout({

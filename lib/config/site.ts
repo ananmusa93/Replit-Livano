@@ -12,6 +12,14 @@ import type { LocalizedText } from '@/lib/utils';
  * `mainNav` / `footerNav` below are navigation STRUCTURE, not settings — they stay
  * config-driven here for now.
  */
+export interface SiteSeoSettings {
+  metaTitle: LocalizedText; // default / home page title
+  titleSuffix: string; // brand suffix in the title template ("%s | <suffix>")
+  metaDescription: LocalizedText; // default meta description
+  ogImage: string; // default social share image (storage path)
+  googleSiteVerification: string; // Search Console verification token
+}
+
 export interface SiteSettings {
   name: string;
   email: string;
@@ -21,6 +29,7 @@ export interface SiteSettings {
   social: { instagram: string; facebook: string; tiktok: string };
   freeShippingThreshold: number; // ₪ — order subtotal for free shipping
   shippingFee: number; // ₪ — flat delivery fee below the threshold
+  seo: SiteSeoSettings; // site-wide SEO defaults (root metadata)
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -37,6 +46,19 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   },
   freeShippingThreshold: 506,
   shippingFee: 49,
+  seo: {
+    metaTitle: {
+      he: 'LIVANO HOME — ריהוט יוקרתי בהתאמה אישית',
+      en: 'LIVANO HOME — Custom Luxury Furniture',
+    },
+    titleSuffix: 'LIVANO HOME',
+    metaDescription: {
+      he: 'ריהוט מודרני ואיכותי בהתאמה אישית לבית שלכם — ספות, מיטות, שולחנות ועוד. עיצוב פרימיום, ייצור בעבודת יד ומשלוח בכל הארץ.',
+      en: 'Modern, high-quality custom furniture for your home — sofas, beds, tables and more. Premium design, handcrafted, delivered across Israel.',
+    },
+    ogImage: '',
+    googleSiteVerification: '',
+  },
 };
 
 /**

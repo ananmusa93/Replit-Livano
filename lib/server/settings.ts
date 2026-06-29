@@ -57,6 +57,20 @@ export function mergeSettings(data: unknown): SiteSettings {
     },
     freeShippingThreshold: num(d.freeShippingThreshold, DEFAULT_SITE_SETTINGS.freeShippingThreshold),
     shippingFee: num(d.shippingFee, DEFAULT_SITE_SETTINGS.shippingFee),
+    seo: mergeSeo(d.seo),
+  };
+}
+
+function mergeSeo(v: unknown): SiteSettings['seo'] {
+  const d = (v && typeof v === 'object' ? v : {}) as Record<string, any>;
+  const def = DEFAULT_SITE_SETTINGS.seo;
+  return {
+    metaTitle: localized(d.metaTitle, def.metaTitle),
+    titleSuffix: str(d.titleSuffix, def.titleSuffix),
+    metaDescription: localized(d.metaDescription, def.metaDescription),
+    // Clearable (present-empty preserved); absent → default.
+    ogImage: optStr(d.ogImage, def.ogImage),
+    googleSiteVerification: optStr(d.googleSiteVerification, def.googleSiteVerification),
   };
 }
 

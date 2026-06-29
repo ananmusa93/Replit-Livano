@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import type { LocalizedText } from '@/lib/utils';
 import type { SiteSettings } from '@/lib/config/site';
-import { TextField, NumberField, BilingualInput } from './form-field';
+import { TextField, NumberField, BilingualInput, BilingualTextarea } from './form-field';
+import { MediaField } from './media-field';
 import { Section } from './section';
 import { PublishControls } from './publish-controls';
 import { saveSettingsAction } from '@/app/admin/(protected)/settings/actions';
@@ -37,6 +38,13 @@ export function SettingsEditor({ initial }: { initial: SiteSettings }) {
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(String(initial.freeShippingThreshold));
   const [shippingFee, setShippingFee] = useState(String(initial.shippingFee));
 
+  // SEO defaults (site-wide root metadata).
+  const [metaTitle, setMetaTitle] = useState<LocalizedText>(initial.seo.metaTitle);
+  const [titleSuffix, setTitleSuffix] = useState(initial.seo.titleSuffix);
+  const [metaDescription, setMetaDescription] = useState<LocalizedText>(initial.seo.metaDescription);
+  const [ogImage, setOgImage] = useState(initial.seo.ogImage);
+  const [googleSiteVerification, setGoogleSiteVerification] = useState(initial.seo.googleSiteVerification);
+
   const buildPayload = (): SiteSettings => ({
     name: name.trim(),
     email: email.trim(),
@@ -46,6 +54,13 @@ export function SettingsEditor({ initial }: { initial: SiteSettings }) {
     social: { instagram: instagram.trim(), facebook: facebook.trim(), tiktok: tiktok.trim() },
     freeShippingThreshold: Math.max(0, parseNum(freeShippingThreshold)),
     shippingFee: Math.max(0, parseNum(shippingFee)),
+    seo: {
+      metaTitle,
+      titleSuffix: titleSuffix.trim(),
+      metaDescription,
+      ogImage,
+      googleSiteVerification: googleSiteVerification.trim(),
+    },
   });
 
   const onSubmit = () => {
@@ -111,6 +126,27 @@ export function SettingsEditor({ initial }: { initial: SiteSettings }) {
               value={shippingFee}
               onChange={setShippingFee}
               hint="Flat delivery fee below the threshold."
+            />
+          </Section>
+
+          <Section title="SEO defaults" description="Site-wide search & social metadata. Per-page SEO (products, pages…) overrides these.">
+            <BilingualInput label="Default title" value={metaTitle} onChange={setMetaTitle} placeholder="LIVANO HOME — Custom Luxury Furniture" />
+            <TextField
+              label="Title suffix"
+              value={titleSuffix}
+              onChange={setTitleSuffix}
+              placeholder="LIVANO HOME"
+              hint='Appended to page titles as "Page title | suffix".'
+            />
+            <BilingualTextarea label="Default description" value={metaDescription} onChange={setMetaDescription} rows={3} />
+            <MediaField label="Default social share image (OG)" value={ogImage} onChange={setOgImage} />
+            <TextField
+              label="Google site verification"
+              dir="ltr"
+              value={googleSiteVerification}
+              onChange={setGoogleSiteVerification}
+              placeholder="google-site-verification token"
+              hint="From Search Console — the content value of the verification meta tag."
             />
           </Section>
         </div>
