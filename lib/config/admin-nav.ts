@@ -139,6 +139,13 @@ export const ADMIN_SECTIONS: AdminSection[] = [
         cap: 'catalog.view',
         description: 'Fabric catalogs, size engines and add-ons.',
       },
+      {
+        key: 'reviews',
+        label: 'Reviews',
+        href: '/admin/catalog/reviews',
+        cap: 'content.manage',
+        description: 'Moderate customer product reviews.',
+      },
     ],
   },
   {

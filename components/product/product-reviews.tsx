@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Star, ChevronDown, Pencil, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Star, ChevronDown, Pencil, X, CheckCircle2 } from 'lucide-react';
+import { toast } from 'sonner';
 import type { ProductReview } from '@/lib/configurator/types';
 import type { Locale } from '@/lib/i18n/routing';
 import { pick } from '@/lib/utils';
 import { imageUrl } from '@/lib/storage';
+import { submitReviewAction } from '@/app/[locale]/product/[slug]/actions';
 
 function Stars({ value, size = 'h-4 w-4' }: { value: number; size?: string }) {
   const full = Math.round(value);
@@ -19,13 +21,14 @@ function Stars({ value, size = 'h-4 w-4' }: { value: number; size?: string }) {
 }
 
 export function ProductReviews({
-  reviews: initialReviews,
+  reviews,
   locale,
+  productId,
 }: {
   reviews: ProductReview[];
   locale: Locale;
+  productId: string;
 }) {
-  const [reviews, setReviews] = useState<ProductReview[]>(initialReviews);
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -97,9 +100,13 @@ export function ProductReviews({
           {/* Count + Add review */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink-muted">
-              {locale === 'he'
-                ? `מציג ${Math.min(showAll ? total : 3, total)} מתוך ${total} ביקורות`
-                : `Showing ${Math.min(showAll ? total : 3, total)} of ${total} reviews`}
+              {total === 0
+                ? locale === 'he'
+                  ? 'היו הראשונים לכתוב ביקורת'
+                  : 'Be the first to write a review'
+                : locale === 'he'
+                  ? `מציג ${Math.min(showAll ? total : 3, total)} מתוך ${total} ביקורות`
+                  : `Showing ${Math.min(showAll ? total : 3, total)} of ${total} reviews`}
             </p>
             <button
               type="button"
@@ -111,25 +118,27 @@ export function ProductReviews({
           </div>
 
           {/* Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {shown.map((r) => (
-              <div key={r.id} className="rounded-xl border border-sand-200 p-4">
-                <p className="font-semibold text-ink">{r.name}</p>
-                {r.city && <p className="text-xs text-ink-muted">{r.city}</p>}
-                <div className="mt-1">
-                  <Stars value={r.rating} size="h-3.5 w-3.5" />
-                </div>
-                <p className="mt-2 text-sm text-ink-muted">{pick(r.text, locale)}</p>
-                {!!r.images?.length && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {r.images.map((m, i) => (
-                      <img key={i} src={imageUrl(m)} alt="" className="h-12 w-12 rounded object-cover" />
-                    ))}
+          {shown.length > 0 && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {shown.map((r) => (
+                <div key={r.id} className="rounded-xl border border-sand-200 p-4">
+                  <p className="font-semibold text-ink">{r.name}</p>
+                  {r.city && <p className="text-xs text-ink-muted">{r.city}</p>}
+                  <div className="mt-1">
+                    <Stars value={r.rating} size="h-3.5 w-3.5" />
                   </div>
-                )}
-              </div>
-            ))}
-          </div>
+                  <p className="mt-2 text-sm text-ink-muted">{pick(r.text, locale)}</p>
+                  {!!r.images?.length && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {r.images.map((m, i) => (
+                        <img key={i} src={imageUrl(m)} alt="" className="h-12 w-12 rounded object-cover" />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
 
           {total > 3 && (
             <div className="flex justify-center">
@@ -146,69 +155,58 @@ export function ProductReviews({
         </div>
       )}
 
-      {formOpen && (
-        <ReviewForm
-          locale={locale}
-          onClose={() => setFormOpen(false)}
-          onSubmit={(r) => {
-            setReviews((prev) => [r, ...prev]);
-            setFormOpen(false);
-            setOpen(true);
-          }}
-        />
-      )}
+      {formOpen && <ReviewForm productId={productId} locale={locale} onClose={() => setFormOpen(false)} />}
     </section>
   );
 }
 
 function ReviewForm({
+  productId,
   locale,
   onClose,
-  onSubmit,
 }: {
+  productId: string;
   locale: Locale;
   onClose: () => void;
-  onSubmit: (r: ProductReview) => void;
 }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [city, setCity] = useState('');
+  const [rating, setRating] = useState(5);
+  const [hover, setHover] = useState(0);
   const [text, setText] = useState('');
-  const [media, setMedia] = useState<string[]>([]);
   const [error, setError] = useState('');
-  const objectUrls = useRef<string[]>([]);
-  const submitted = useRef(false);
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = '';
-      // Revoke blob URLs unless they were handed off to a submitted review.
-      if (!submitted.current) objectUrls.current.forEach((u) => URL.revokeObjectURL(u));
     };
   }, []);
 
-  const onFiles = (files: FileList | null) => {
-    if (!files) return;
-    const urls = Array.from(files).slice(0, 5).map((f) => URL.createObjectURL(f));
-    objectUrls.current.push(...urls);
-    setMedia((prev) => [...prev, ...urls].slice(0, 5));
-  };
-
-  const submit = () => {
+  const submit = async () => {
     if (!name.trim()) return setError(locale === 'he' ? 'יש להזין שם' : 'Name is required');
     if (!city.trim()) return setError(locale === 'he' ? 'יש להזין עיר' : 'City is required');
     if (!text.trim()) return setError(locale === 'he' ? 'יש לכתוב ביקורת' : 'Please write your review');
-    submitted.current = true;
-    onSubmit({
-      id: `u-${name}-${text.length}-${media.length}`,
+    setError('');
+    setLoading(true);
+    const res = await submitReviewAction({
+      productId,
       name: name.trim(),
       email: email.trim() || undefined,
       city: city.trim(),
-      rating: 5,
-      text: { he: text.trim(), en: text.trim() },
-      images: media,
+      rating,
+      text: text.trim(),
     });
+    setLoading(false);
+    if (res.ok) {
+      setDone(true);
+      toast.success(locale === 'he' ? 'תודה! הביקורת תופיע לאחר אישור.' : 'Thank you! Your review will appear after approval.');
+    } else {
+      setError(res.error);
+    }
   };
 
   const inputClass =
@@ -230,67 +228,93 @@ function ReviewForm({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-ink">
-              {locale === 'he' ? 'שם' : 'Name'} <span className="text-red-500">*</span>
-            </label>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={inputClass} />
+
+        {done ? (
+          <div className="flex flex-col items-center gap-4 px-5 py-12 text-center">
+            <CheckCircle2 className="h-14 w-14 text-emerald-500" />
+            <div className="space-y-1">
+              <p className="text-lg font-bold text-ink">{locale === 'he' ? 'תודה על הביקורת!' : 'Thanks for your review!'}</p>
+              <p className="max-w-xs text-sm text-ink-muted">
+                {locale === 'he'
+                  ? 'הביקורת שלך התקבלה ותפורסם לאחר בדיקה קצרה.'
+                  : 'Your review was received and will be published after a quick review.'}
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              className="rounded-xl bg-clay px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
+            >
+              {locale === 'he' ? 'סגירה' : 'Close'}
+            </button>
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-ink">
-              {locale === 'he' ? 'אימייל' : 'Email'}{' '}
-              <span className="text-xs font-normal text-ink-muted">({locale === 'he' ? 'אופציונלי' : 'optional'})</span>
-            </label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className={inputClass} />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-ink">
-              {locale === 'he' ? 'עיר' : 'City'} <span className="text-red-500">*</span>
-            </label>
-            <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={80} className={inputClass} />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-ink">
-              {locale === 'he' ? 'הביקורת שלך' : 'Your Review'} <span className="text-red-500">*</span>
-            </label>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={1000} className={`resize-none ${inputClass}`} />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-ink">
-              {locale === 'he' ? 'העלאת תמונות או סרטונים' : 'Upload Pictures or Videos'}
-            </label>
-            <input
-              type="file"
-              accept="image/*,video/*"
-              multiple
-              onChange={(e) => onFiles(e.target.files)}
-              className="block w-full text-sm text-ink-muted file:me-3 file:rounded-lg file:border-0 file:bg-clay file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-clay-dark"
-            />
-            {media.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {media.map((m, i) => (
-                  <img key={i} src={m} alt="" className="h-14 w-14 rounded-lg object-cover ring-1 ring-sand-200" />
-                ))}
+        ) : (
+          <>
+            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+              {/* Rating */}
+              <div>
+                <label className="mb-1 block text-sm font-medium text-ink">
+                  {locale === 'he' ? 'דירוג' : 'Rating'} <span className="text-red-500">*</span>
+                </label>
+                <div className="flex gap-1" onMouseLeave={() => setHover(0)}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setRating(n)}
+                      onMouseEnter={() => setHover(n)}
+                      aria-label={`${n} ${locale === 'he' ? 'כוכבים' : 'stars'}`}
+                      className="rounded p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+                    >
+                      <Star className={`h-7 w-7 transition-colors ${n <= (hover || rating) ? 'fill-clay text-clay' : 'fill-sand-300 text-sand-300'}`} />
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
-          </div>
-          {error && <p className="text-sm font-medium text-red-500">{error}</p>}
-        </div>
-        <div className="flex justify-end gap-2 border-t border-sand-200 bg-sand-100/60 px-5 py-4">
-          <button
-            onClick={onClose}
-            className="rounded-xl border border-sand-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink transition-all duration-200 hover:bg-sand-100 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
-          >
-            {locale === 'he' ? 'ביטול' : 'Cancel'}
-          </button>
-          <button
-            onClick={submit}
-            className="rounded-xl bg-clay px-6 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-clay-dark hover:shadow-md active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
-          >
-            {locale === 'he' ? 'שליחת ביקורת' : 'Submit Review'}
-          </button>
-        </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-ink">
+                  {locale === 'he' ? 'שם' : 'Name'} <span className="text-red-500">*</span>
+                </label>
+                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={inputClass} />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-ink">
+                  {locale === 'he' ? 'אימייל' : 'Email'}{' '}
+                  <span className="text-xs font-normal text-ink-muted">({locale === 'he' ? 'אופציונלי' : 'optional'})</span>
+                </label>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className={inputClass} />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-ink">
+                  {locale === 'he' ? 'עיר' : 'City'} <span className="text-red-500">*</span>
+                </label>
+                <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={80} className={inputClass} />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-ink">
+                  {locale === 'he' ? 'הביקורת שלך' : 'Your Review'} <span className="text-red-500">*</span>
+                </label>
+                <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={1000} className={`resize-none ${inputClass}`} />
+              </div>
+              {error && <p className="text-sm font-medium text-red-500">{error}</p>}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-sand-200 bg-sand-100/60 px-5 py-4">
+              <button
+                onClick={onClose}
+                disabled={loading}
+                className="rounded-xl border border-sand-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink transition-all duration-200 hover:bg-sand-100 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 disabled:opacity-50"
+              >
+                {locale === 'he' ? 'ביטול' : 'Cancel'}
+              </button>
+              <button
+                onClick={submit}
+                disabled={loading}
+                className="rounded-xl bg-clay px-6 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-clay-dark hover:shadow-md active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 disabled:opacity-50"
+              >
+                {loading ? (locale === 'he' ? 'שולח…' : 'Submitting…') : locale === 'he' ? 'שליחת ביקורת' : 'Submit Review'}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

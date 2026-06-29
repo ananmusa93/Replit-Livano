@@ -67,6 +67,7 @@ function mapReview(r: Row): ProductReview {
   return {
     id: r.id,
     name: r.author,
+    city: r.city ?? undefined,
     rating: r.rating ?? 5,
     text: r.body ?? { he: '', en: '' },
   };

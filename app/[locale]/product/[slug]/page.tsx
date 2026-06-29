@@ -160,9 +160,7 @@ export default async function ProductPage({ params }: Props) {
             <ProductGallery images={product.gallery} saleBadge={saleBadge} name={name} locale={locale} />
             <DeliveryBanner productionDays={product.productionDays} locale={locale} />
             {!!product.realHomes?.length && <RealHomes images={product.realHomes} locale={locale} />}
-            {!!product.reviews?.length && (
-              <ProductReviews reviews={product.reviews} locale={locale} />
-            )}
+            <ProductReviews reviews={product.reviews ?? []} locale={locale} productId={product.id} />
           </div>
 
           {/* Right: configurator */}

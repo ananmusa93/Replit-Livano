@@ -10,6 +10,7 @@ import { getSiteSettings } from '@/lib/server/settings';
 import { pick } from '@/lib/utils';
 import type { Locale } from '@/lib/i18n/routing';
 import { CartCountBadge } from '@/components/shopping/cart-count-badge';
+import { WishlistCountBadge } from '@/components/shopping/wishlist-count-badge';
 
 export async function Header() {
   const locale = (await getLocale()) as Locale;
@@ -65,9 +66,10 @@ export async function Header() {
             <Link
               href="/wishlist"
               aria-label={t('wishlist')}
-              className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
+              className="relative grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-sand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
             >
               <Heart size={20} />
+              <WishlistCountBadge />
             </Link>
             <Link
               href="/cart"
