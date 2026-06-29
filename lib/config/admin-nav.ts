@@ -184,7 +184,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     label: 'Customers',
     href: '/admin/customers',
     cap: 'customers.view',
-    soon: true,
     description: 'Customer records, history and leads.',
   },
   {

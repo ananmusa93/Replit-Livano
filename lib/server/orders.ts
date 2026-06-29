@@ -113,10 +113,37 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ id: string; 
 
   const admin = getSupabaseAdmin();
 
+  // Upsert the customer entity (keyed by lowercased email) so every order links to
+  // an accumulating customer record. Best-effort: a failure here must not block the
+  // order — it just leaves customer_id null (reconcilable from the email).
+  let customerId: string | null = null;
+  try {
+    const emailKey = c.email.trim().toLowerCase();
+    const { data: cust } = await admin
+      .from('customers')
+      .upsert(
+        {
+          email: emailKey,
+          name: c.fullName.trim(),
+          phone: c.phone.trim(),
+          city: c.city.trim(),
+          country: c.country?.trim() || null,
+          address: c.address.trim(),
+        },
+        { onConflict: 'email' },
+      )
+      .select('id')
+      .single();
+    customerId = (cust?.id as string) ?? null;
+  } catch (err) {
+    console.error('[placeOrder] customer upsert failed (continuing):', err);
+  }
+
   const { data: order, error } = await admin
     .from('orders')
     .insert({
       status: 'new',
+      customer_id: customerId,
       customer_name: c.fullName.trim(),
       customer_email: c.email.trim(),
       customer_phone: c.phone.trim(),
