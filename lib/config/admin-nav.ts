@@ -205,7 +205,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     label: 'System',
     href: '/admin/system',
     cap: 'staff.manage',
-    soon: true,
     description: 'Staff, roles and system health.',
   },
 ];
