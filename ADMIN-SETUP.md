@@ -80,13 +80,42 @@ re-run).
     future-ready `position` on both product join tables. **Required to save products**
     once the catalog enhancement is deployed — the Product editor writes collection
     links on every save. Additive; mirrors `product_categories` RLS/grants.
-12. `supabase/seed.sql` — *(optional but recommended)* fills the content tables so
+12. `supabase/migrations/0012_configurator_libraries.sql` — Configurator Engine
+    global libraries (`size_engines`, `addons`; extends `fabric_catalogs` to the
+    storefront shape with a `colors` jsonb array; `products.configurator` jsonb).
+    **Required** for the Configurator admin modules + per-product configuration.
+13. `supabase/migrations/0013_configurator_seed.sql` — seeds the bed size engine,
+    the 5 fabric catalogs (with colours), and the 2 add-ons, then backfills
+    `products.configurator` — so the storefront rebuilds the **identical** default
+    configurator from the DB (zero visual change). Run after 0012.
+14. `supabase/migrations/0014_product_info.sql` — Product Information Engine:
+    extends `product_tabs` (`bullets`, `image_path`, `show_dimensions`), adds
+    `product_info_templates`, seeds a Bed Template. **Required** for authoring
+    per-product information tabs + templates.
+15. `supabase/migrations/0015_site_settings.sql` — the `site_settings` singleton
+    (editable brand / contact / social / commerce + site-wide SEO defaults), RLS
+    public-read. **Required** for the Settings + global-SEO admin.
+16. `supabase/migrations/0016_orders.sql` — `orders` + `order_items` (immutable
+    checkout snapshot), `order_number` `LV-YYYY-NNNNN` via sequence + trigger,
+    **RLS-private** (service-role only). **Required** for checkout order capture +
+    the Orders admin.
+17. `supabase/migrations/0017_customers.sql` — `customers` (email-keyed CRM record)
+    + `orders.customer_id` FK + a backfill from existing orders. **Required** for
+    the Customers CRM. Run after 0016.
+18. `supabase/seed.sql` — *(optional but recommended)* fills the content tables so
     the storefront renders real data instead of the in-repo seed.
 
-> Migrations **0003–0011** are additive and idempotent. The storefront read paths
+> Migrations **0003–0017** are additive and idempotent. The storefront read paths
 > tolerate a not-yet-applied migration (they degrade gracefully), but the admin
-> **write** paths require the matching migration — always run every numbered
-> migration **in order, through the latest**, before using the dashboard CMS.
+> **write** paths (and order capture) require the matching migration — always run
+> every numbered migration **in order, through the latest**, before using the CMS.
+>
+> Modules **shipped** (no further migration needed beyond the above): Products,
+> Categories, Collections, Media, Blog, Pages, the Visual Builder (home + landing),
+> the full Configurator (libraries → engine → per-product tab → info templates),
+> Settings, SEO (sitemap/robots + editable global defaults), Orders, Customers,
+> System (staff & roles), and Translations. The in-app **Staff** module (System)
+> replaces "add staff via Supabase" — the Owner manages admins from `/admin/system`.
 
 > After 0001, confirm **Storage → Buckets** shows a single public `media`
 > bucket (one bucket for all website images). If not, create it (public) manually.
