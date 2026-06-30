@@ -102,10 +102,21 @@ re-run).
 17. `supabase/migrations/0017_customers.sql` — `customers` (email-keyed CRM record)
     + `orders.customer_id` FK + a backfill from existing orders. **Required** for
     the Customers CRM. Run after 0016.
-18. `supabase/seed.sql` — *(optional but recommended)* fills the content tables so
+18. `supabase/migrations/0018_review_fields.sql` — adds `email` + `city` to
+    `product_reviews` (review author contact + location). Run after 0017.
+19. `supabase/migrations/0019_review_moderation.sql` — review moderation: a 3-state
+    `status` (pending/approved/rejected, CHECK-constrained) + `media` jsonb (pictures
+    + video) on `product_reviews`; kept in sync with the legacy `is_visible` so the
+    storefront public read is unchanged. Backfills existing visible reviews to
+    `approved`. **Required** for the admin Reviews moderation. Run after 0018.
+20. `supabase/migrations/0020_wishlists.sql` — `wishlist_items` (anonymous device-id
+    keyed, nullable `customer_id` linked on identify). RLS-private (service-role only);
+    the storefront syncs via a server action. **Required** for the admin Wishlist
+    insights. Run after 0019.
+21. `supabase/seed.sql` — *(optional but recommended)* fills the content tables so
     the storefront renders real data instead of the in-repo seed.
 
-> Migrations **0003–0017** are additive and idempotent. The storefront read paths
+> Migrations **0003–0020** are additive and idempotent. The storefront read paths
 > tolerate a not-yet-applied migration (they degrade gracefully), but the admin
 > **write** paths (and order capture) require the matching migration — always run
 > every numbered migration **in order, through the latest**, before using the CMS.
@@ -114,7 +125,8 @@ re-run).
 > Categories, Collections, Media, Blog, Pages, the Visual Builder (home + landing),
 > the full Configurator (libraries → engine → per-product tab → info templates),
 > Settings, SEO (sitemap/robots + editable global defaults), Orders, Customers,
-> System (staff & roles), and Translations. The in-app **Staff** module (System)
+> Reviews (moderation + media), Wishlist (insights), System (staff & roles), and
+> Translations. The in-app **Staff** module (System)
 > replaces "add staff via Supabase" — the Owner manages admins from `/admin/system`.
 
 > After 0001, confirm **Storage → Buckets** shows a single public `media`

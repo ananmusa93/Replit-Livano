@@ -101,6 +101,10 @@ export interface NotesGroup extends BaseGroup {
 export type ConfiguratorGroup = SizeGroup | FabricGroup | AddonsGroup | NotesGroup;
 
 // ── Social proof + content (page sections below the configurator) ──────
+export interface ReviewMedia {
+  type: 'image' | 'video';
+  url: string; // storage path or absolute URL (resolved via imageUrl())
+}
 export interface ProductReview {
   id: string;
   name: string;
@@ -108,7 +112,8 @@ export interface ProductReview {
   city?: string;
   rating: number; // 0–5
   text: LocalizedText;
-  images?: string[];
+  images?: string[]; // legacy seed images (rendered as images)
+  media?: ReviewMedia[]; // admin-attached pictures + video
 }
 export interface ReviewSummary {
   average: number;

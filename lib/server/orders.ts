@@ -1,6 +1,7 @@
 import 'server-only';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { getSiteSettings } from '@/lib/server/settings';
+import { linkWishlistToCustomer, readDeviceIdFromCookie } from '@/lib/server/wishlist';
 import { isPaymentMethod } from '@/lib/config/order-statuses';
 import type { DiscountType, LocalizedText } from '@/lib/utils';
 import type { PaymentMethod } from '@/lib/cart/types';
@@ -135,8 +136,15 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ id: string; 
       .select('id')
       .single();
     customerId = (cust?.id as string) ?? null;
+    // Link the device's anonymous wishlist to this now-identified customer. The
+    // device id is the server-set HttpOnly cookie (not client input) so it cannot
+    // be forged to claim another visitor's wishlist.
+    if (customerId) {
+      const deviceId = readDeviceIdFromCookie();
+      if (deviceId) await linkWishlistToCustomer(deviceId, customerId);
+    }
   } catch (err) {
-    console.error('[placeOrder] customer upsert failed (continuing):', err);
+    console.error('[placeOrder] customer upsert/wishlist link failed (continuing):', err);
   }
 
   const { data: order, error } = await admin

@@ -135,6 +135,17 @@ export function ProductReviews({
                       ))}
                     </div>
                   )}
+                  {!!r.media?.length && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {r.media.map((m, i) =>
+                        m.type === 'video' ? (
+                          <video key={i} src={imageUrl(m.url)} controls playsInline className="h-16 w-24 rounded object-cover" />
+                        ) : (
+                          <img key={i} src={imageUrl(m.url)} alt="" className="h-16 w-16 rounded object-cover" />
+                        ),
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

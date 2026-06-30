@@ -4,11 +4,13 @@ import { useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Star, Check, EyeOff, Trash2 } from 'lucide-react';
+import { Star, Check, Ban, Pencil, Trash2, Image as ImageIcon, Video } from 'lucide-react';
 import { DataTable, type Column } from './data-table';
 import { pick, cn } from '@/lib/utils';
 import type { AdminReviewRow, ReviewStatusFilter } from '@/lib/server/admin/reviews';
-import { setReviewVisibleAction, deleteReviewAction } from '@/app/admin/(protected)/catalog/reviews/actions';
+import { setReviewStatusAction, deleteReviewAction } from '@/app/admin/(protected)/catalog/reviews/actions';
+
+const LIST = '/admin/catalog/reviews';
 
 function fmtDate(iso: string): string {
   if (!iso) return '';
@@ -28,17 +30,23 @@ function Stars({ value }: { value: number }) {
   );
 }
 
+const STATUS_BADGE: Record<string, string> = {
+  pending: 'bg-amber-50 text-amber-700',
+  approved: 'bg-emerald-50 text-emerald-700',
+  rejected: 'bg-red-50 text-red-700',
+};
+
 function RowActions({ row }: { row: AdminReviewRow }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const btn =
-    'inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-sand-300 px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-sand-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay disabled:opacity-50';
+  const iconBtn =
+    'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sand-300 text-ink-muted transition-colors hover:bg-sand-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay disabled:opacity-50';
 
-  const toggle = () =>
+  const setStatus = (status: string, label: string) =>
     start(async () => {
-      const res = await setReviewVisibleAction(row.id, !row.isVisible);
+      const res = await setReviewStatusAction(row.id, status);
       if (res.ok) {
-        toast.success(row.isVisible ? 'Review hidden.' : 'Review approved.');
+        toast.success(label);
         router.refresh();
       } else toast.error(res.error);
     });
@@ -56,25 +64,39 @@ function RowActions({ row }: { row: AdminReviewRow }) {
 
   return (
     <div className="flex items-center justify-end gap-1.5">
-      <button type="button" onClick={toggle} disabled={pending} className={btn}>
-        {row.isVisible ? (
-          <>
-            <EyeOff size={14} /> Hide
-          </>
-        ) : (
-          <>
-            <Check size={14} /> Approve
-          </>
-        )}
-      </button>
+      {row.status !== 'approved' && (
+        <button
+          type="button"
+          onClick={() => setStatus('approved', 'Approved.')}
+          disabled={pending}
+          title="Approve"
+          className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50"
+        >
+          <Check size={14} /> Approve
+        </button>
+      )}
+      {row.status !== 'rejected' && (
+        <button
+          type="button"
+          onClick={() => setStatus('rejected', 'Rejected.')}
+          disabled={pending}
+          title="Reject"
+          className="inline-flex h-8 items-center gap-1 rounded-lg border border-sand-300 px-2.5 text-xs font-medium text-ink-muted transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+        >
+          <Ban size={14} /> Reject
+        </button>
+      )}
+      <Link href={`${LIST}/${row.id}`} title="Edit" className={iconBtn}>
+        <Pencil size={15} />
+      </Link>
       <button
         type="button"
         onClick={remove}
         disabled={pending}
         title="Delete"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sand-300 text-ink-muted transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 disabled:opacity-50"
+        className={`${iconBtn} hover:border-red-200 hover:bg-red-50 hover:text-red-600`}
       >
-        <Trash2 size={14} />
+        <Trash2 size={15} />
       </button>
     </div>
   );
@@ -91,7 +113,7 @@ export function ReviewsTable({
   page: number;
   pageCount: number;
   status: ReviewStatusFilter;
-  counts: { pending: number; visible: number; all: number };
+  counts: { pending: number; approved: number; rejected: number; all: number };
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -105,7 +127,8 @@ export function ReviewsTable({
 
   const TABS: { key: ReviewStatusFilter; label: string; count: number }[] = [
     { key: 'pending', label: 'Pending', count: counts.pending },
-    { key: 'visible', label: 'Approved', count: counts.visible },
+    { key: 'approved', label: 'Approved', count: counts.approved },
+    { key: 'rejected', label: 'Rejected', count: counts.rejected },
     { key: 'all', label: 'All', count: counts.all },
   ];
 
@@ -123,25 +146,26 @@ export function ReviewsTable({
       key: 'review',
       header: 'Review',
       render: (r) => (
-        <div className="min-w-0 max-w-md">
+        <Link href={`${LIST}/${r.id}`} className="block min-w-0 max-w-md">
           <div className="flex items-center gap-2">
             <span className="font-medium text-ink">{r.author || '—'}</span>
             {r.city && <span className="text-xs text-ink-muted">{r.city}</span>}
             <Stars value={r.rating} />
+            {r.media.some((m) => m.type === 'image') && <ImageIcon size={13} className="text-ink-muted" />}
+            {r.media.some((m) => m.type === 'video') && <Video size={13} className="text-ink-muted" />}
           </div>
           <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{pick(r.text, 'en') || pick(r.text, 'he')}</p>
-        </div>
+        </Link>
       ),
     },
     {
       key: 'status',
       header: 'Status',
-      render: (r) =>
-        r.isVisible ? (
-          <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Approved</span>
-        ) : (
-          <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">Pending</span>
-        ),
+      render: (r) => (
+        <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize', STATUS_BADGE[r.status] ?? 'bg-sand-100 text-ink-muted')}>
+          {r.status}
+        </span>
+      ),
     },
     {
       key: 'date',

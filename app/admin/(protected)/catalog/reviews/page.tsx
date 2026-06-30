@@ -6,7 +6,7 @@ import { ReviewsTable } from '@/components/admin/reviews-table';
 export const dynamic = 'force-dynamic';
 
 const PAGE_SIZE = 20;
-const STATUSES: ReviewStatusFilter[] = ['pending', 'visible', 'all'];
+const STATUSES: ReviewStatusFilter[] = ['pending', 'approved', 'rejected', 'all'];
 
 export default async function ReviewsPage({ searchParams }: { searchParams: { status?: string; page?: string } }) {
   await requireCapability('content.manage');

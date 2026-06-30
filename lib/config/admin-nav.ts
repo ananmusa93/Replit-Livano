@@ -146,6 +146,13 @@ export const ADMIN_SECTIONS: AdminSection[] = [
         cap: 'content.manage',
         description: 'Moderate customer product reviews.',
       },
+      {
+        key: 'wishlist',
+        label: 'Wishlist',
+        href: '/admin/catalog/wishlist',
+        cap: 'customers.view',
+        description: 'Most-wishlisted products + who saved them.',
+      },
     ],
   },
   {

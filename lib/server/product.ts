@@ -64,12 +64,18 @@ function mapTab(r: Row): ProductTab {
 
 /** DB `product_reviews` row → ProductReview. */
 function mapReview(r: Row): ProductReview {
+  const media = Array.isArray(r.media)
+    ? r.media
+        .filter((m: any) => m && (m.type === 'image' || m.type === 'video') && typeof m.url === 'string' && m.url)
+        .map((m: any) => ({ type: m.type as 'image' | 'video', url: m.url as string }))
+    : [];
   return {
     id: r.id,
     name: r.author,
     city: r.city ?? undefined,
     rating: r.rating ?? 5,
     text: r.body ?? { he: '', en: '' },
+    media: media.length ? media : undefined,
   };
 }
 
@@ -114,7 +120,9 @@ async function hydrateDetail(supabase: NonNullable<ReturnType<typeof getSupabase
     highlights: product.highlights ?? base.highlights,
     gallery: images.length ? images : base.gallery,
     tabs: detailsHidden ? [] : tabs.length ? tabs : base.tabs,
-    reviews: reviews.length ? reviews : base.reviews,
+    // Approval-gated: only approved (is_visible) reviews show — no seed fallback, so
+    // nothing is public until the admin approves it (empty → "be the first").
+    reviews,
     // Configurator groups: DB-authored (products.configurator + global libraries)
     // when present, else the in-repo seed template (zero change until authored).
     groups: dbGroups ?? base.groups,

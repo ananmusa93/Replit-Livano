@@ -4,8 +4,9 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { ArrowLeft, Mail, ShoppingBag, Wallet, CalendarClock } from 'lucide-react';
+import { ArrowLeft, Mail, ShoppingBag, Wallet, CalendarClock, Heart, ImageOff } from 'lucide-react';
 import { pick, formatPrice, cn } from '@/lib/utils';
+import { StoreImage } from '@/components/ui/store-image';
 import { Section } from './section';
 import { TextField, TextareaField, Toggle } from './form-field';
 import {
@@ -16,6 +17,7 @@ import {
 } from '@/lib/config/order-statuses';
 import { saveCustomerAction } from '@/app/admin/(protected)/customers/actions';
 import type { AdminCustomer } from '@/lib/server/admin/customers';
+import type { CustomerWishlistItem } from '@/lib/server/admin/wishlists';
 
 /**
  * Admin customer profile (CRM). KPIs + editable contact/notes (email is the
@@ -30,7 +32,15 @@ function fmtDate(iso: string | null): string {
   return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-export function CustomerDetail({ customer, canManage }: { customer: AdminCustomer; canManage: boolean }) {
+export function CustomerDetail({
+  customer,
+  canManage,
+  wishlist = [],
+}: {
+  customer: AdminCustomer;
+  canManage: boolean;
+  wishlist?: CustomerWishlistItem[];
+}) {
   const router = useRouter();
   const [saving, start] = useTransition();
 
@@ -88,6 +98,7 @@ export function CustomerDetail({ customer, canManage }: { customer: AdminCustome
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="min-w-0 space-y-6">
         {/* Order history */}
         <Section title={`Orders (${customer.orders.length})`}>
           {customer.orders.length === 0 ? (
@@ -133,6 +144,27 @@ export function CustomerDetail({ customer, canManage }: { customer: AdminCustome
             </div>
           )}
         </Section>
+
+        {wishlist.length > 0 && (
+          <Section title={`Wishlist (${wishlist.length})`} description="Products this customer saved.">
+            <ul className="divide-y divide-sand-100">
+              {wishlist.map((w) => (
+                <li key={w.productId}>
+                  <Link href={`/admin/catalog/wishlist/${w.productId}`} className="group flex items-center gap-3 py-2">
+                    <span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-sand-200 bg-sand-100 text-ink-muted">
+                      {w.imagePath ? <StoreImage path={w.imagePath} alt="" fill context="thumb" className="object-cover" /> : <ImageOff size={14} />}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-ink group-hover:text-clay">
+                      {pick(w.productName, 'en') || pick(w.productName, 'he')}
+                    </span>
+                    <Heart size={13} className="shrink-0 fill-clay/20 text-clay" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+        </div>
 
         {/* Contact + notes (editable) */}
         <div className="lg:sticky lg:top-6 lg:self-start">

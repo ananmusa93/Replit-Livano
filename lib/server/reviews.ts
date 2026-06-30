@@ -38,7 +38,8 @@ export async function submitReview(input: SubmitReviewInput): Promise<void> {
     city: city.slice(0, 120),
     rating,
     body: { he: text, en: text },
-    is_visible: false, // pending moderation
+    status: 'pending', // moderation queue; nothing public until approved
+    is_visible: false, // kept in sync with status (approved ⇔ true)
   });
   if (error) throw new Error(error.message || 'Could not submit the review.');
 }

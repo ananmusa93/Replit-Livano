@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { WishlistItem } from '@/lib/cart/types';
+import { addWishlistItemAction, removeWishlistItemAction, syncWishlistAction } from '@/lib/wishlist/actions';
 
 const STORAGE_KEY = 'livano_wishlist';
 
@@ -29,7 +30,6 @@ function reducer(state: WishlistState, action: WishlistAction): WishlistState {
     case 'HYDRATE':
       return { items: action.items };
     case 'ADD': {
-      // Don't duplicate the same product
       if (state.items.some((i) => i.productId === action.item.productId)) return state;
       return { items: [action.item, ...state.items] };
     }
@@ -61,15 +61,19 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
+    // Restore the wishlist from localStorage.
+    let items: WishlistItem[] = [];
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        dispatch({ type: 'HYDRATE', items: JSON.parse(raw) as WishlistItem[] });
-      }
+      if (raw) items = JSON.parse(raw) as WishlistItem[];
     } catch {
-      // Ignore corrupted storage
+      /* corrupted storage — ignore */
     }
+    if (items.length) dispatch({ type: 'HYDRATE', items });
     setIsHydrated(true);
+
+    // Reconcile to the server (non-blocking; device id is the server-set cookie).
+    if (items.length) void syncWishlistAction(items.map((i) => i.productId));
   }, []);
 
   useEffect(() => {
@@ -77,23 +81,35 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
     } catch {
-      // Ignore quota errors
+      /* quota — ignore */
     }
   }, [isHydrated, state.items]);
 
   const addItem = useCallback((item: Omit<WishlistItem, 'wishlistId' | 'addedAt'>) => {
     const wishlistId = `wl-${item.productId}-${Date.now()}`;
     dispatch({ type: 'ADD', item: { ...item, wishlistId, addedAt: new Date().toISOString() } });
+    void addWishlistItemAction(item.productId);
   }, []);
 
-  const removeItem = useCallback((wishlistId: string) => {
-    dispatch({ type: 'REMOVE', wishlistId });
-  }, []);
+  const removeItem = useCallback(
+    (wishlistId: string) => {
+      const found = state.items.find((i) => i.wishlistId === wishlistId);
+      dispatch({ type: 'REMOVE', wishlistId });
+      if (found) void removeWishlistItemAction(found.productId);
+    },
+    [state.items],
+  );
 
-  const removeByProductId = useCallback((productId: string) => {
-    const found = state.items.find((i) => i.productId === productId);
-    if (found) dispatch({ type: 'REMOVE', wishlistId: found.wishlistId });
-  }, [state.items]);
+  const removeByProductId = useCallback(
+    (productId: string) => {
+      const found = state.items.find((i) => i.productId === productId);
+      if (found) {
+        dispatch({ type: 'REMOVE', wishlistId: found.wishlistId });
+        void removeWishlistItemAction(productId);
+      }
+    },
+    [state.items],
+  );
 
   const isInWishlist = useCallback(
     (productId: string) => state.items.some((i) => i.productId === productId),
@@ -106,7 +122,16 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
   return (
     <WishlistContext.Provider
-      value={{ items: state.items, itemCount: state.items.length, isHydrated, addItem, removeItem, removeByProductId, isInWishlist, clearWishlist }}
+      value={{
+        items: state.items,
+        itemCount: state.items.length,
+        isHydrated,
+        addItem,
+        removeItem,
+        removeByProductId,
+        isInWishlist,
+        clearWishlist,
+      }}
     >
       {children}
     </WishlistContext.Provider>
