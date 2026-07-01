@@ -2,22 +2,24 @@ import type { Capability } from '@/lib/config/permissions';
 
 /**
  * Admin navigation registry — the SINGLE source of truth for the admin's
- * information architecture (phase1.md "Navigation" + "Dashboard" sections).
+ * information architecture (WordPress-style hierarchical sidebar).
  *
- * Both surfaces are derived from this one list, so they can never drift:
- *   • the sidebar          → {@link navForRole}            (top-level sections)
- *   • the overview grid     → {@link overviewModulesForRole} (module cards)
+ * Everything is derived from this one list, so the surfaces can never drift:
+ *   • the sidebar tree      → {@link navTreeForRole}       (sections + children)
+ *   • the overview grid      → {@link overviewModulesForRole} (module cards)
  *
  * Authorization is by CAPABILITY (lib/config/permissions.ts), never the raw role.
- * A module that isn't built yet carries `soon: true` → it renders as a disabled
- * "Soon" entry (no navigation) until its slice ships, at which point we flip the
- * flag and (for children) point the href at the real route. Adding a module is
- * ONE entry here — no layout or overview change.
+ * A module that isn't built yet carries `soon: true` → it renders disabled ("Soon")
+ * until its slice ships, at which point we flip the flag and point the href at the
+ * real route. Adding a module is ONE entry here.
+ *
+ * Icons are string KEYS (this file is imported on the server) resolved to lucide
+ * components on the client by components/admin/admin-icons.tsx.
  */
 
 /** A leaf destination (a child of a section, or a standalone section). */
 export type AdminModule = {
-  /** Stable id (icon map key, React key). */
+  /** Stable id (React key, icon fallback). */
   key: string;
   /** English label (the admin UI is English; content is multilingual). */
   label: string;
@@ -26,6 +28,8 @@ export type AdminModule = {
   cap?: Capability;
   /** Not-yet-built → disabled in the nav, badged in the overview. */
   soon?: boolean;
+  /** Icon key resolved on the client (admin-icons.tsx). */
+  icon?: string;
   /** One-line description shown on the overview card. */
   description: string;
 };
@@ -35,7 +39,7 @@ export type AdminSection = AdminModule & {
   children?: AdminModule[];
 };
 
-/** The flat shape the AdminShell sidebar consumes (structurally compatible). */
+/** The flat shape the mobile/legacy sidebar consumes. */
 export type AdminNavEntry = { label: string; href: string; soon: boolean };
 
 /** A flattened module card for the overview grid. */
@@ -53,55 +57,30 @@ export type OverviewModule = {
 export type CapabilityCheck = (cap: Capability) => boolean;
 
 /**
- * The registry, in display order. Mirrors phase1.md's navigation:
- * Dashboard · Website · Catalog · Media · SEO · Translations · Marketing ·
- * Orders · Customers · Analytics · Settings · System.
- *
- * Currently LIVE: Dashboard (/admin) and Catalog (/admin/catalog + Products).
- * Everything else is `soon` until its slice ships.
+ * The registry, in display order. Mirrors the approved WordPress-style IA:
+ * Dashboard · Pages · Catalog · Wishlist · Reviews · Media · Orders · Customers ·
+ * SEO · Translations · Marketing · Analytics · Settings · System.
  */
 export const ADMIN_SECTIONS: AdminSection[] = [
   {
     key: 'dashboard',
     label: 'Dashboard',
     href: '/admin',
+    icon: 'dashboard',
     description: 'Control center — recent activity, drafts and warnings.',
   },
   {
-    key: 'website',
-    label: 'Website',
+    key: 'pages',
+    label: 'Pages',
     href: '/admin/website',
     cap: 'content.manage',
-    description: 'Homepage, pages and blog content.',
+    icon: 'pages',
+    description: 'Homepage, static pages, blog and landing pages.',
     children: [
-      {
-        key: 'homepage',
-        label: 'Homepage',
-        href: '/admin/website/homepage',
-        cap: 'content.manage',
-        description: 'Hero, sections and merchandising blocks.',
-      },
-      {
-        key: 'pages',
-        label: 'Pages',
-        href: '/admin/website/pages',
-        cap: 'pages.manage',
-        description: 'About, FAQ, contact and policy pages.',
-      },
-      {
-        key: 'blog',
-        label: 'Blog',
-        href: '/admin/website/blog',
-        cap: 'content.manage',
-        description: 'Articles and editorial content.',
-      },
-      {
-        key: 'landing',
-        label: 'Landing pages',
-        href: '/admin/website/landing',
-        cap: 'content.manage',
-        description: 'Campaign and seasonal pages built with the Visual Builder.',
-      },
+      { key: 'all-pages', label: 'All Pages', href: '/admin/website/pages', cap: 'pages.manage', icon: 'file', description: 'About, FAQ, contact and policy pages.' },
+      { key: 'landing', label: 'Landing Pages', href: '/admin/website/landing', cap: 'content.manage', icon: 'landing', description: 'Campaign and seasonal pages (Visual Builder).' },
+      { key: 'homepage', label: 'Homepage builder', href: '/admin/website/homepage', cap: 'content.manage', icon: 'home', description: 'Hero, sections and merchandising blocks.' },
+      { key: 'blog', label: 'Blog', href: '/admin/website/blog', cap: 'content.manage', icon: 'blog', description: 'Articles and editorial content.' },
     ],
   },
   {
@@ -109,58 +88,54 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     label: 'Catalog',
     href: '/admin/catalog',
     cap: 'catalog.view',
+    icon: 'catalog',
     description: 'Products, categories, collections and the configurator.',
     children: [
-      {
-        key: 'products',
-        label: 'Products',
-        href: '/admin/catalog/products',
-        cap: 'catalog.view',
-        description: 'Create and edit products, pricing and images.',
-      },
-      {
-        key: 'categories',
-        label: 'Categories',
-        href: '/admin/catalog/categories',
-        cap: 'catalog.view',
-        description: 'Organize the catalog into browsable categories.',
-      },
-      {
-        key: 'collections',
-        label: 'Collections',
-        href: '/admin/catalog/collections',
-        cap: 'catalog.view',
-        description: 'Curated groupings and seasonal campaigns.',
-      },
-      {
-        key: 'configurator',
-        label: 'Configurator',
-        href: '/admin/catalog/configurator',
-        cap: 'catalog.view',
-        description: 'Fabric catalogs, size engines and add-ons.',
-      },
-      {
-        key: 'reviews',
-        label: 'Reviews',
-        href: '/admin/catalog/reviews',
-        cap: 'content.manage',
-        description: 'Moderate customer product reviews.',
-      },
-      {
-        key: 'wishlist',
-        label: 'Wishlist',
-        href: '/admin/catalog/wishlist',
-        cap: 'customers.view',
-        description: 'Most-wishlisted products + who saved them.',
-      },
+      { key: 'products', label: 'Products', href: '/admin/catalog/products', cap: 'catalog.view', icon: 'product', description: 'Create and edit products, pricing and images.' },
+      { key: 'categories', label: 'Categories', href: '/admin/catalog/categories', cap: 'catalog.view', icon: 'category', description: 'Organize the catalog into browsable categories.' },
+      { key: 'collections', label: 'Collections', href: '/admin/catalog/collections', cap: 'catalog.view', icon: 'collection', description: 'Curated groupings and seasonal campaigns.' },
+      { key: 'configurator', label: 'Configurator', href: '/admin/catalog/configurator', cap: 'catalog.view', icon: 'configurator', description: 'Fabric catalogs, size engines and add-ons.' },
     ],
+  },
+  {
+    key: 'wishlist',
+    label: 'Wishlist',
+    href: '/admin/catalog/wishlist',
+    cap: 'customers.view',
+    icon: 'wishlist',
+    description: 'Most-wishlisted products + who saved them.',
+  },
+  {
+    key: 'reviews',
+    label: 'Reviews',
+    href: '/admin/catalog/reviews',
+    cap: 'content.manage',
+    icon: 'reviews',
+    description: 'Moderate customer product reviews.',
   },
   {
     key: 'media',
     label: 'Media',
     href: '/admin/media',
     cap: 'media.manage',
+    icon: 'media',
     description: 'Platform-wide image and file library.',
+  },
+  {
+    key: 'orders',
+    label: 'Orders',
+    href: '/admin/orders',
+    cap: 'orders.view',
+    icon: 'orders',
+    description: 'Order list, details and statuses.',
+  },
+  {
+    key: 'customers',
+    label: 'Customers',
+    href: '/admin/customers',
+    cap: 'customers.view',
+    icon: 'customers',
+    description: 'Customer records, history and leads.',
   },
   {
     key: 'seo',
@@ -168,13 +143,19 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: '/admin/seo',
     cap: 'seo.manage',
     soon: true,
+    icon: 'seo',
     description: 'Metadata, Open Graph, sitemap and redirects.',
+    children: [
+      { key: 'seo-dashboard', label: 'SEO Dashboard', href: '/admin/seo', cap: 'seo.manage', soon: true, icon: 'seo', description: 'Site-wide SEO health and metadata.' },
+      { key: 'redirects', label: 'Redirect Manager', href: '/admin/seo/redirects', cap: 'seo.manage', soon: true, icon: 'redirect', description: 'URL redirects and 404 monitoring.' },
+    ],
   },
   {
     key: 'translations',
     label: 'Translations',
     href: '/admin/translations',
     cap: 'translations.manage',
+    icon: 'translations',
     description: 'Hebrew / English content coverage.',
   },
   {
@@ -183,27 +164,20 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: '/admin/marketing',
     cap: 'content.manage',
     soon: true,
+    icon: 'marketing',
     description: 'Promotions, banners and campaigns.',
-  },
-  {
-    key: 'orders',
-    label: 'Orders',
-    href: '/admin/orders',
-    cap: 'orders.view',
-    description: 'Order list, details and statuses.',
-  },
-  {
-    key: 'customers',
-    label: 'Customers',
-    href: '/admin/customers',
-    cap: 'customers.view',
-    description: 'Customer records, history and leads.',
+    children: [
+      { key: 'promotions', label: 'Promotions', href: '/admin/marketing/promotions', cap: 'content.manage', soon: true, icon: 'marketing', description: 'Site-wide promotions and banners.' },
+      { key: 'campaigns', label: 'Campaigns', href: '/admin/marketing/campaigns', cap: 'content.manage', soon: true, icon: 'campaign', description: 'Seasonal and email campaigns.' },
+      { key: 'discounts', label: 'Discount Codes', href: '/admin/marketing/discounts', cap: 'content.manage', soon: true, icon: 'discount', description: 'Coupon and discount codes.' },
+    ],
   },
   {
     key: 'analytics',
     label: 'Analytics',
     href: '/admin/analytics',
     soon: true,
+    icon: 'analytics',
     description: 'Traffic, sales and conversion insights.',
   },
   {
@@ -211,14 +185,32 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     label: 'Settings',
     href: '/admin/settings',
     cap: 'settings.manage',
-    description: 'Store brand, contact, social and shipping settings.',
+    icon: 'settings',
+    description: 'Store brand, contact, social, shipping and SEO defaults.',
+    children: [
+      { key: 'settings-general', label: 'General', href: '/admin/settings/general', cap: 'settings.manage', icon: 'settings', description: 'Store name and basics.' },
+      { key: 'settings-branding', label: 'Branding', href: '/admin/settings/branding', cap: 'settings.manage', soon: true, icon: 'branding', description: 'Logo and brand assets.' },
+      { key: 'settings-contact', label: 'Contact', href: '/admin/settings/contact', cap: 'settings.manage', icon: 'contact', description: 'Email, phone, WhatsApp and location.' },
+      { key: 'settings-shipping', label: 'Shipping', href: '/admin/settings/shipping', cap: 'settings.manage', icon: 'shipping', description: 'Shipping fee and free-shipping threshold.' },
+      { key: 'settings-checkout', label: 'Checkout', href: '/admin/settings/checkout', cap: 'settings.manage', soon: true, icon: 'checkout', description: 'Checkout and payment options.' },
+      { key: 'settings-social', label: 'Social Media', href: '/admin/settings/social', cap: 'settings.manage', icon: 'social', description: 'Instagram, Facebook and TikTok links.' },
+      { key: 'settings-seo', label: 'SEO Defaults', href: '/admin/settings/seo', cap: 'settings.manage', icon: 'seo', description: 'Site-wide search and social metadata.' },
+    ],
   },
   {
     key: 'system',
     label: 'System',
     href: '/admin/system',
     cap: 'staff.manage',
+    icon: 'system',
     description: 'Staff, roles and system health.',
+    children: [
+      { key: 'users', label: 'Users', href: '/admin/system', cap: 'staff.manage', icon: 'users', description: 'Staff accounts and access.' },
+      { key: 'roles', label: 'Roles', href: '/admin/system/roles', cap: 'staff.manage', soon: true, icon: 'roles', description: 'Role definitions.' },
+      { key: 'permissions', label: 'Permissions', href: '/admin/system/permissions', cap: 'staff.manage', soon: true, icon: 'permissions', description: 'Capability assignments.' },
+      { key: 'activity', label: 'Activity Logs', href: '/admin/system/activity', cap: 'staff.manage', soon: true, icon: 'activity', description: 'Admin action history.' },
+      { key: 'health', label: 'Health', href: '/admin/system/health', cap: 'staff.manage', soon: true, icon: 'health', description: 'System status and diagnostics.' },
+    ],
   },
 ];
 
@@ -228,9 +220,18 @@ function visible(can: CapabilityCheck, item: { cap?: Capability }): boolean {
 }
 
 /**
- * Top-level sidebar entries for a role, in registry order. Children are NOT
- * flattened into the sidebar — a section links to its landing page; its child
- * modules appear on the overview grid (and, later, in an expandable sub-nav).
+ * The full sidebar TREE for a role, in registry order — sections with their
+ * (capability-filtered) children. This is what the WordPress-style sidebar renders.
+ */
+export function navTreeForRole(can: CapabilityCheck): AdminSection[] {
+  return ADMIN_SECTIONS.filter((s) => visible(can, s)).map((s) => ({
+    ...s,
+    children: s.children?.filter((c) => visible(can, c)),
+  }));
+}
+
+/**
+ * Flat top-level entries for a role (legacy/mobile-simple consumers).
  */
 export function navForRole(can: CapabilityCheck): AdminNavEntry[] {
   return ADMIN_SECTIONS.filter((s) => visible(can, s)).map((s) => ({
@@ -242,9 +243,8 @@ export function navForRole(can: CapabilityCheck): AdminNavEntry[] {
 
 /**
  * Flat, ordered module cards for the overview grid. Descends into a section's
- * children when present (Catalog → Products/Categories/…), otherwise the section
- * itself is the card. Dashboard is excluded (it IS the overview page). A hidden
- * parent hides its children.
+ * children when present, otherwise the section itself is the card. Dashboard is
+ * excluded (it IS the overview page). A hidden parent hides its children.
  */
 export function overviewModulesForRole(can: CapabilityCheck): OverviewModule[] {
   const out: OverviewModule[] = [];

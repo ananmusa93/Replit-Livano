@@ -1,6 +1,6 @@
 import { requireAdmin } from '@/lib/auth/admin';
 import { hasCapability } from '@/lib/config/permissions';
-import { navForRole } from '@/lib/config/admin-nav';
+import { navTreeForRole } from '@/lib/config/admin-nav';
 import { AdminShell } from '../_components/admin-shell';
 
 // Auth-gated: must run the guard on every request (never serve a static cache).
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function ProtectedAdminLayout({ children }: { children: React.ReactNode }) {
   const { profile } = await requireAdmin();
-  const nav = navForRole((cap) => hasCapability(profile.role, cap));
+  const nav = navTreeForRole((cap) => hasCapability(profile.role, cap));
 
   return (
     <AdminShell profile={profile} nav={nav}>

@@ -1,0 +1,11 @@
+import { requireCapability } from '@/lib/auth/admin';
+import { getSiteSettings } from '@/lib/server/settings';
+import { SettingsEditor } from '@/components/admin/settings-editor';
+
+export const dynamic = 'force-dynamic';
+
+export default async function SeoSettingsPage() {
+  await requireCapability('settings.manage');
+  const settings = await getSiteSettings();
+  return <SettingsEditor initial={settings} section="seo" />;
+}

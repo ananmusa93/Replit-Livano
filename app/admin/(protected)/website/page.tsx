@@ -23,8 +23,8 @@ export default async function WebsiteHub() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Website</h1>
-        <p className="mt-1 text-sm text-ink-muted">Manage homepage, pages and blog content.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Pages</h1>
+        <p className="mt-1 text-sm text-ink-muted">Manage the homepage, static pages, blog and landing pages.</p>
       </header>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
