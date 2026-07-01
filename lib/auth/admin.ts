@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { getSupabaseServer } from '@/lib/supabase/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -54,7 +55,13 @@ export async function readAdminProfile(userId: string): Promise<Profile | null> 
   }
 }
 
-export async function getAdminUser(): Promise<AdminSession | null> {
+/**
+ * `React.cache`-wrapped so the layout's `requireAdmin` and the page's
+ * `requireCapability` share ONE resolution per request — instead of each doing its
+ * own `getUser()` network round-trip + profile read, which made every navigation
+ * pay the auth cost twice.
+ */
+export const getAdminUser = cache(async (): Promise<AdminSession | null> => {
   const supabase = getSupabaseServer();
   if (!supabase) return null;
 
@@ -68,7 +75,7 @@ export async function getAdminUser(): Promise<AdminSession | null> {
   if (!profile || !profile.isActive) return null;
 
   return { id: user.id, profile };
-}
+});
 
 /** Require an authenticated, active admin; redirects to /admin/login otherwise. */
 export async function requireAdmin(): Promise<AdminSession> {

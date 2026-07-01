@@ -62,6 +62,8 @@ export function AdminShell({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [flyout, setFlyout] = useState<FlyoutState | null>(null);
+  // Manual expand/collapse overrides (undefined = follow the active route).
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -123,7 +125,7 @@ export function AdminShell({
   }, [mobileOpen]);
 
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       {/* Topbar */}
       <header className="sticky top-0 z-30 border-b border-sand-300 bg-white/95 backdrop-blur">
         <div className="flex h-14 items-center justify-between gap-4 px-4 lg:px-6">
@@ -162,8 +164,8 @@ export function AdminShell({
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-[1500px]">
-        {/* Desktop sidebar — scrollable so a tall/expanded tree stays reachable. */}
+      <div className="mx-auto flex w-full max-w-[1500px] flex-1">
+        {/* Desktop sidebar — full height; the nav scrolls so a tall tree stays reachable. */}
         <aside className="hidden w-60 shrink-0 lg:block" style={{ backgroundColor: SIDE_BG }}>
           <nav
             className="sticky top-14 flex max-h-[calc(100vh-3.5rem)] flex-col gap-0.5 overflow-y-auto p-3"
@@ -176,6 +178,10 @@ export function AdminShell({
                 section={section}
                 activeSectionKey={active.sectionKey}
                 activeHref={active.href}
+                expandedOverride={expanded[section.key]}
+                onToggle={() =>
+                  setExpanded((e) => ({ ...e, [section.key]: !(e[section.key] ?? active.sectionKey === section.key) }))
+                }
                 onOpenFlyout={openFlyout}
                 onScheduleClose={scheduleClose}
               />
@@ -250,12 +256,16 @@ function SectionRow({
   section,
   activeSectionKey,
   activeHref,
+  expandedOverride,
+  onToggle,
   onOpenFlyout,
   onScheduleClose,
 }: {
   section: AdminSection;
   activeSectionKey: string | null;
   activeHref: string | null;
+  expandedOverride?: boolean;
+  onToggle: () => void;
   onOpenFlyout: (section: AdminSection, el: HTMLElement) => void;
   onScheduleClose: () => void;
 }) {
@@ -263,30 +273,46 @@ function SectionRow({
   const isActiveSection = activeSectionKey === section.key;
   const childIsActive = section.children?.some((c) => c.href === activeHref) ?? false;
   const showSelf = activeHref === section.href && !childIsActive;
-  const showFlyout = hasChildren && !isActiveSection;
+  const isExpanded = expandedOverride ?? isActiveSection; // manual override wins; else follow route
+  const showFlyout = hasChildren && !isExpanded;
 
-  const label = (
+  const rowTone = showSelf
+    ? 'bg-[#EA7A36] font-semibold text-white'
+    : isActiveSection
+      ? 'bg-[#374151] text-white'
+      : 'text-[#D1D5DB] hover:bg-[#374151] hover:text-white';
+
+  const iconLabel = (
     <>
       <NavIcon icon={section.icon} size={18} className="shrink-0" />
       <span className="flex-1 truncate">{section.label}</span>
-      {section.soon ? (
-        <span className="rounded bg-[#374151] px-1.5 py-0.5 text-[10px] font-medium text-[#D1D5DB]">Soon</span>
-      ) : hasChildren ? (
-        isActiveSection ? <ChevronDown size={15} className="text-[#9CA3AF]" /> : <ChevronRight size={15} className="text-[#9CA3AF]" />
-      ) : null}
     </>
   );
 
-  const rowCls = cn(
-    rowBase,
-    showSelf
-      ? 'bg-[#EA7A36] font-semibold text-white'
-      : isActiveSection
-        ? 'bg-[#374151] text-white'
-        : 'text-[#D1D5DB] hover:bg-[#374151] hover:text-white',
-    section.soon && 'cursor-default text-[#9CA3AF] hover:bg-transparent hover:text-[#9CA3AF]',
-  );
+  // Soon section — disabled, no nav.
+  if (section.soon) {
+    return (
+      <div>
+        <span className={cn(rowBase, 'cursor-default text-[#9CA3AF]')} aria-disabled="true" title="In development">
+          {iconLabel}
+          <span className="rounded bg-[#374151] px-1.5 py-0.5 text-[10px] font-medium text-[#D1D5DB]">Soon</span>
+        </span>
+      </div>
+    );
+  }
 
+  // Leaf section — the whole row navigates.
+  if (!hasChildren) {
+    return (
+      <div>
+        <Link href={section.href} prefetch className={cn(rowBase, rowTone)} aria-current={showSelf ? 'page' : undefined}>
+          {iconLabel}
+        </Link>
+      </div>
+    );
+  }
+
+  // Parent section — the label navigates; a separate chevron toggles expand/collapse.
   const hoverProps = showFlyout
     ? {
         onMouseEnter: (e: React.MouseEvent<HTMLElement>) => onOpenFlyout(section, e.currentTarget),
@@ -296,18 +322,27 @@ function SectionRow({
 
   return (
     <div>
-      {section.soon ? (
-        <span className={rowCls} aria-disabled="true" title="In development">
-          {label}
-        </span>
-      ) : (
-        <Link href={section.href} className={rowCls} aria-current={showSelf ? 'page' : undefined} {...hoverProps}>
-          {label}
+      <div className={cn('flex items-center rounded-lg transition-colors', rowTone)} {...hoverProps}>
+        <Link
+          href={section.href}
+          prefetch
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA7A36]"
+          aria-current={showSelf ? 'page' : undefined}
+        >
+          {iconLabel}
         </Link>
-      )}
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${section.label}`}
+          aria-expanded={isExpanded}
+          className="shrink-0 rounded-lg px-2 py-2 text-[#9CA3AF] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA7A36]"
+        >
+          {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+        </button>
+      </div>
 
-      {/* Inline children for the active section */}
-      {hasChildren && isActiveSection && (
+      {isExpanded && (
         <div className="ms-4 mt-0.5 space-y-0.5 border-s py-0.5 ps-2" style={{ borderColor: BORDER }}>
           {section.children!.map((c) => (
             <ChildRow key={c.key} child={c} active={activeHref === c.href} />
@@ -339,7 +374,7 @@ function ChildRow({ child, active, onNavigate }: { child: AdminModule; active: b
     );
   }
   return (
-    <Link href={child.href} className={cls} aria-current={active ? 'page' : undefined} onClick={onNavigate}>
+    <Link href={child.href} prefetch className={cls} aria-current={active ? 'page' : undefined} onClick={onNavigate}>
       {content}
     </Link>
   );
@@ -370,7 +405,7 @@ function MobileSection({
           <span className="rounded bg-[#374151] px-1.5 py-0.5 text-[10px] font-medium text-[#D1D5DB]">Soon</span>
         </span>
       ) : (
-        <Link href={section.href} onClick={onNavigate} className={parentCls}>
+        <Link href={section.href} prefetch onClick={onNavigate} className={parentCls}>
           <NavIcon icon={section.icon} size={18} className="shrink-0" />
           <span className="flex-1 truncate">{section.label}</span>
         </Link>
@@ -390,7 +425,7 @@ function MobileSection({
                 <span className="rounded bg-[#374151] px-1.5 py-0.5 text-[9.5px] font-medium text-[#D1D5DB]">Soon</span>
               </span>
             ) : (
-              <Link key={c.key} href={c.href} onClick={onNavigate} className={cls}>
+              <Link key={c.key} href={c.href} prefetch onClick={onNavigate} className={cls}>
                 <NavIcon icon={c.icon} size={15} className="shrink-0" />
                 <span className="flex-1 truncate">{c.label}</span>
               </Link>

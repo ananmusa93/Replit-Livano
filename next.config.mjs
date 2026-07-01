@@ -7,6 +7,10 @@ const nextConfig = {
   output: 'standalone', // container-portable build (AWS/GCP/Azure/DO/VPS) per ARCHITECTURE.md §1
   reactStrictMode: true,
   eslint: { ignoreDuringBuilds: true },
+  // Keep prefetched/visited dynamic routes warm in the client Router Cache. Next 14.2
+  // defaults `dynamic` to 0s (every admin nav refetches cold → the "slow first click"
+  // feel); 30s makes revisits instant. Mutations still revalidate, so staleness is bounded.
+  experimental: { staleTimes: { dynamic: 30, static: 180 } },
   images: {
     // Modern formats, negotiated per-browser via the Accept header (AVIF first, then WebP).
     // next/image generates these on the fly at delivery from the single stored original —
