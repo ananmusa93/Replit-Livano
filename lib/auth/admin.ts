@@ -56,25 +56,48 @@ export async function readAdminProfile(userId: string): Promise<Profile | null> 
 }
 
 /**
+ * The current authenticated + active admin (user + profile), or null.
+ *
  * `React.cache`-wrapped so the layout's `requireAdmin` and the page's
- * `requireCapability` share ONE resolution per request — instead of each doing its
- * own `getUser()` network round-trip + profile read, which made every navigation
- * pay the auth cost twice.
+ * `requireCapability` share ONE resolution per request (no double work in render).
+ *
+ * Render-side validation uses `getClaims()` — NOT `getUser()`. When the Supabase
+ * project uses ASYMMETRIC signing keys (ES256/RS256), `getClaims()` verifies the
+ * JWT signature locally against the cached JWKS with **no network round-trip**,
+ * which is fully secure (the signature is cryptographically verified — unlike the
+ * spoofable `getSession()`). With symmetric (legacy HS256) keys it validates
+ * remotely, so this is safe regardless of the project's key type; it simply gets
+ * faster once asymmetric keys are enabled. The session is still refreshed on every
+ * request by the middleware's `getUser()` (only middleware can write cookies).
+ *
+ * A defensive `getUser()` fallback keeps auth working if `getClaims()` is ever
+ * unavailable — auth can never silently break.
  */
 export const getAdminUser = cache(async (): Promise<AdminSession | null> => {
   const supabase = getSupabaseServer();
   if (!supabase) return null;
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) return null;
+  let userId: string | null = null;
+  try {
+    const { data, error } = await supabase.auth.getClaims();
+    if (!error && data?.claims?.sub) userId = String(data.claims.sub);
+  } catch {
+    // fall through to the getUser() fallback below
+  }
 
-  const profile = await readAdminProfile(user.id);
+  if (!userId) {
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+    if (error || !user) return null;
+    userId = user.id;
+  }
+
+  const profile = await readAdminProfile(userId);
   if (!profile || !profile.isActive) return null;
 
-  return { id: user.id, profile };
+  return { id: userId, profile };
 });
 
 /** Require an authenticated, active admin; redirects to /admin/login otherwise. */
